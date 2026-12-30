@@ -12,8 +12,8 @@ const LoginPage = async () => {
   if (userId) redirect("/");
 
   return (
-    <div className="grid h-full lg:grid-cols-2">
-      <div className="mx-auto flex h-full max-w-[550px] flex-col overflow-y-auto p-8">
+    <div className="grid flex-1 lg:min-h-0 lg:grid-cols-2">
+      <div className="mx-auto flex h-full max-w-[550px] flex-col p-5 sm:p-8 lg:overflow-y-auto">
         <div className="my-auto">
           <Image
             alt="Finance AI"
@@ -22,7 +22,7 @@ const LoginPage = async () => {
             height={39}
             className="mb-8"
           />
-          <h1 className="mb-3 text-4xl font-bold">Bem-vindo</h1>
+          <h1 className="mb-3 text-3xl font-bold sm:text-4xl">Bem-vindo</h1>
           <p className="text-muted-foreground mb-8">
             A Finance AI é uma plataforma de gestão financeira que utiliza IA
             para monitorar suas movimentações, e oferecer insights

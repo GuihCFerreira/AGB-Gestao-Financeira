@@ -1,11 +1,10 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import AddTransactionButton from "../_components/add-transaction-button";
-import Navbar from "../_components/navbar";
-import { DataTable } from "../_components/ui/data-table";
+import PageShell from "../_components/page-shell";
 import { ScrollArea } from "../_components/ui/scroll-area";
 import { api } from "../_lib/api";
-import { transactionColumns } from "./_columns";
+import TransactionsTable from "./_components/transactions-table";
 
 const TransactionsPage = async () => {
   const { userId } = await auth();
@@ -14,18 +13,15 @@ const TransactionsPage = async () => {
   const transactions = await api.getTransactions();
 
   return (
-    <>
-      <Navbar />
-      <div className="flex flex-col space-y-6 overflow-hidden p-6">
-        <div className="flex w-full items-center justify-between">
-          <h1 className="text-2xl font-bold">Transações</h1>
-          <AddTransactionButton />
-        </div>
-        <ScrollArea className="h-full">
-          <DataTable columns={transactionColumns} data={transactions} />
-        </ScrollArea>
+    <PageShell>
+      <div className="flex w-full flex-wrap items-center justify-between gap-3 max-sm:[&>button]:grow">
+        <h1 className="text-2xl font-bold">Transações</h1>
+        <AddTransactionButton />
       </div>
-    </>
+      <ScrollArea className="h-full">
+        <TransactionsTable transactions={transactions} />
+      </ScrollArea>
+    </PageShell>
   );
 };
 

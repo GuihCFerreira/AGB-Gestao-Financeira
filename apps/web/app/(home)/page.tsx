@@ -1,14 +1,22 @@
 import { auth } from "@clerk/nextjs/server";
-import { getCurrentPeriod, periodSchema } from "@finance-ai/shared";
+import {
+  addMonths,
+  getCurrentPeriod,
+  periodSchema,
+  toReferenceMonth,
+} from "@finance-ai/shared";
 import { redirect } from "next/navigation";
-import Navbar from "../_components/navbar";
+import MonthNavigation from "../_components/month-navigation";
+import PageShell from "../_components/page-shell";
+import { ScrollArea } from "../_components/ui/scroll-area";
 import { api } from "../_lib/api";
 import AiReportButton from "./_components/ai-report-button";
 import ExpensesPerCategory from "./_components/expenses-per-category";
 import LastTransactions from "./_components/last-transactions";
+import MonthPicker from "./_components/month-picker";
 import SummaryCards from "./_components/summary-cards";
-import TimeSelect from "./_components/time-select";
 import TransactionsPieChart from "./_components/transactions-pie-chart";
+import { getMonthHref } from "./_utils/month-href";
 
 interface HomeProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -24,36 +32,45 @@ const Home = async ({ searchParams }: HomeProps) => {
   });
   if (!period) redirect("/");
 
+  const month = toReferenceMonth(period);
   const dashboard = await api.getDashboard(period);
 
   return (
-    <>
-      <Navbar />
-      <div className="flex h-full flex-col space-y-6 overflow-hidden p-6">
-        <div className="flex justify-between">
-          <h1 className="text-2xl font-bold">Dashboard</h1>
-          <div className="flex items-center gap-3">
-            <AiReportButton
-              key={`${period.year}-${period.month}`}
-              period={period}
-            />
-            <TimeSelect period={period} />
-          </div>
-        </div>
-        <div className="grid h-full grid-cols-[2fr,1fr] gap-6 overflow-hidden">
-          <div className="flex flex-col gap-6 overflow-hidden">
+    // Entre lg e xl, os blocos ficam em uma coluna, que rola inteira.
+    <PageShell className="lg:max-xl:overflow-y-auto">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="mr-auto text-2xl font-bold">Dashboard</h1>
+        <AiReportButton key={month} period={period} />
+        <MonthNavigation
+          month={month}
+          previous={{
+            href: getMonthHref(addMonths(month, -1)),
+            label: "Mês anterior",
+          }}
+          next={{
+            href: getMonthHref(addMonths(month, 1)),
+            label: "Próximo mês",
+          }}
+        >
+          <MonthPicker key={month} period={period} />
+        </MonthNavigation>
+      </div>
+      <div className="grid gap-6 xl:min-h-0 xl:flex-1 xl:grid-cols-[2fr,1fr] xl:overflow-hidden">
+        {/* No desktop, a coluna ocupa a altura toda e rola se a tela for baixa. */}
+        <ScrollArea className="xl:[&>[data-radix-scroll-area-viewport]>div]:h-full">
+          <div className="flex flex-col gap-6 xl:h-full">
             <SummaryCards dashboard={dashboard} period={period} />
-            <div className="grid h-full grid-cols-3 grid-rows-1 gap-6 overflow-hidden">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:min-h-[460px] xl:flex-1 xl:grid-rows-1">
               <TransactionsPieChart {...dashboard} />
               <ExpensesPerCategory
                 expensesPerCategory={dashboard.totalExpensePerCategory}
               />
             </div>
           </div>
-          <LastTransactions entries={dashboard.entries} />
-        </div>
+        </ScrollArea>
+        <LastTransactions entries={dashboard.entries} />
       </div>
-    </>
+    </PageShell>
   );
 };
 

@@ -97,7 +97,10 @@ const TransactionForm = ({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="tall:space-y-8 space-y-5"
+      >
         <FormField
           control={form.control}
           name="name"
@@ -111,7 +114,7 @@ const TransactionForm = ({
             </FormItem>
           )}
         />
-        <div className="grid grid-cols-2 items-start gap-4">
+        <div className="tall:grid-cols-1 tall:gap-8 grid grid-cols-2 items-start gap-4">
           <FormField
             control={form.control}
             name="amount"
@@ -161,7 +164,7 @@ const TransactionForm = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-2 items-start gap-4">
+        <div className="tall:grid-cols-1 tall:gap-8 grid grid-cols-2 items-start gap-4">
           <FormField
             control={form.control}
             name="category"
@@ -246,15 +249,15 @@ const TransactionForm = ({
                 </FormLabel>
                 <FormDescription>
                   {defaultValues?.isSettled
-                    ? "Já entrou no saldo real e não pode voltar a ficar pendente."
-                    : "Enquanto não for, entra só no saldo previsto."}
+                    ? "Não é possível desfazer."
+                    : "Até lá, conta só no saldo previsto."}
                 </FormDescription>
               </div>
             </FormItem>
           )}
         />
 
-        <DialogFooter>
+        <DialogFooter className="flex-row justify-end max-sm:[&>button]:flex-1">
           <DialogClose asChild>
             <Button variant="outline">Cancelar</Button>
           </DialogClose>

@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { getOpenInvoiceMonth, referenceMonthSchema } from "@finance-ai/shared";
 import { redirect } from "next/navigation";
-import Navbar from "../_components/navbar";
+import PageShell from "../_components/page-shell";
 import {
   Card,
   CardContent,
@@ -36,23 +36,20 @@ const CreditCardsPage = async ({ searchParams }: CreditCardsPageProps) => {
 
   if (!creditCard) {
     return (
-      <>
-        <Navbar />
-        <div className="flex h-full items-center justify-center overflow-auto p-6">
-          <Card className="w-full max-w-lg">
-            <CardHeader>
-              <CardTitle>Cadastre seu primeiro cartão</CardTitle>
-              <CardDescription>
-                Com ele, você acompanha as compras, as parcelas e as assinaturas
-                de cada fatura.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CreditCardForm />
-            </CardContent>
-          </Card>
-        </div>
-      </>
+      <PageShell className="items-center lg:overflow-y-auto">
+        <Card className="my-auto w-full max-w-lg">
+          <CardHeader>
+            <CardTitle>Cadastre seu primeiro cartão</CardTitle>
+            <CardDescription>
+              Com ele, você acompanha as compras, as parcelas e as assinaturas
+              de cada fatura.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CreditCardForm />
+          </CardContent>
+        </Card>
+      </PageShell>
     );
   }
 
@@ -62,41 +59,38 @@ const CreditCardsPage = async ({ searchParams }: CreditCardsPageProps) => {
   const invoice = await api.getInvoice(creditCard.id, month);
 
   return (
-    <>
-      <Navbar />
-      <div className="flex flex-col space-y-6 overflow-hidden p-6">
-        <div className="flex w-full items-center justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1">
-              <h1 className="text-2xl font-bold">{creditCard.name}</h1>
-              <CreditCardDialog key={creditCard.id} creditCard={creditCard} />
-            </div>
-            {creditCard.institution && (
-              <p className="text-muted-foreground text-sm">
-                {creditCard.institution}
-              </p>
-            )}
+    <PageShell>
+      <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-1">
+            <h1 className="text-2xl font-bold">{creditCard.name}</h1>
+            <CreditCardDialog key={creditCard.id} creditCard={creditCard} />
           </div>
-          <div className="flex items-center gap-3">
-            {creditCards.length > 1 && (
-              <CreditCardSelect
-                creditCards={creditCards}
-                selectedId={creditCard.id}
-              />
-            )}
-            <CreditCardDialog />
-            <AddPurchaseButton
-              creditCards={creditCards}
-              creditCardId={creditCard.id}
-            />
-          </div>
+          {creditCard.institution && (
+            <p className="text-muted-foreground text-sm">
+              {creditCard.institution}
+            </p>
+          )}
         </div>
-        <InvoiceSummary creditCard={creditCard} invoice={invoice} />
-        <ScrollArea className="h-full">
-          <InvoiceTable items={invoice.items} creditCards={creditCards} />
-        </ScrollArea>
+        <div className="flex flex-wrap items-center gap-3 max-sm:[&>button]:flex-1">
+          {creditCards.length > 1 && (
+            <CreditCardSelect
+              creditCards={creditCards}
+              selectedId={creditCard.id}
+            />
+          )}
+          <CreditCardDialog />
+          <AddPurchaseButton
+            creditCards={creditCards}
+            creditCardId={creditCard.id}
+          />
+        </div>
       </div>
-    </>
+      <InvoiceSummary creditCard={creditCard} invoice={invoice} />
+      <ScrollArea className="h-full">
+        <InvoiceTable items={invoice.items} creditCards={creditCards} />
+      </ScrollArea>
+    </PageShell>
   );
 };
 

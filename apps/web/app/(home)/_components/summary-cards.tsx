@@ -26,7 +26,7 @@ const SummaryCards = ({ dashboard, period }: SummaryCardsProps) => {
     <div className="space-y-6">
       <BalanceCard {...dashboard} period={period} />
 
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid gap-3 md:grid-cols-3 md:gap-6">
         <SummaryCard
           title="Investido"
           amount={investmentsTotal}

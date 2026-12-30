@@ -15,7 +15,6 @@ import { BotIcon, Loader2Icon } from "lucide-react";
 import { generateAiReport } from "@/app/_actions/ai-report";
 import type { Period } from "@finance-ai/shared";
 import { useState } from "react";
-import { ScrollArea } from "@/app/_components/ui/scroll-area";
 import Markdown from "react-markdown";
 import { toast } from "sonner";
 
@@ -60,9 +59,9 @@ const AiReportButton = ({ period }: AiReportButtonProps) => {
             sobre suas finanças.
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea className="prose prose-h3:text-white prose-h4:text-white prose-strong:text-white max-h-[450px] text-white">
+        <div className="prose prose-h3:text-white prose-h4:text-white prose-strong:text-white max-h-[50dvh] overflow-y-auto text-white sm:max-h-[450px]">
           <Markdown>{report}</Markdown>
-        </ScrollArea>
+        </div>
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="ghost">Cancelar</Button>

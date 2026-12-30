@@ -73,7 +73,12 @@ body {
   * {
     @apply border-border;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
   html {
+    color-scheme: dark;
     @apply h-full;
   }
   body {

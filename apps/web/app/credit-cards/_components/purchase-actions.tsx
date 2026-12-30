@@ -40,7 +40,7 @@ const PurchaseActions = ({ item, creditCards }: PurchaseActionsProps) => {
   };
 
   return (
-    <div className="space-x-1">
+    <div className="flex gap-1">
       <Button
         variant="ghost"
         size="icon"

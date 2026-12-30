@@ -21,14 +21,16 @@ const BalanceCard = ({
   expectedBalance,
   period,
 }: BalanceCardProps) => (
-  <Card className="flex items-center justify-between bg-white bg-opacity-5 p-6">
-    <div className="flex gap-12">
+  <Card className="flex flex-col gap-6 bg-white bg-opacity-5 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+    <div className="flex flex-col gap-4 sm:flex-row sm:gap-12">
       <div className="space-y-2">
         <p className="flex items-center gap-2 font-bold opacity-70">
           <WalletIcon size={16} />
           Saldo real
         </p>
-        <p className="text-4xl font-bold">{formatCurrency(realBalance)}</p>
+        <p className="text-3xl font-bold xl:text-4xl">
+          {formatCurrency(realBalance)}
+        </p>
         <p className="text-muted-foreground text-sm">
           O que já foi recebido menos o que já foi pago
         </p>
@@ -38,7 +40,9 @@ const BalanceCard = ({
           <CalendarClockIcon size={16} />
           Saldo previsto
         </p>
-        <p className="text-4xl font-bold">{formatCurrency(expectedBalance)}</p>
+        <p className="text-3xl font-bold xl:text-4xl">
+          {formatCurrency(expectedBalance)}
+        </p>
         <p className="text-muted-foreground text-sm">
           Até o fim de {formatReferenceMonth(toReferenceMonth(period))}
         </p>

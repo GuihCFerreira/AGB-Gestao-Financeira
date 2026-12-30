@@ -50,6 +50,7 @@ const ScopeDialog = <Scope extends string>({
             <Button
               key={scope}
               variant="outline"
+              className="h-auto min-h-10 whitespace-normal"
               disabled={isPending || Boolean(disabledReason)}
               onClick={() => startTransition(() => onSelect(scope))}
             >

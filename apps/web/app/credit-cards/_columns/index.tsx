@@ -1,5 +1,4 @@
 import PlannedBadge from "@/app/_components/planned-badge";
-import { Button } from "@/app/_components/ui/button";
 import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import {
@@ -8,8 +7,15 @@ import {
   type InvoiceItem,
 } from "@finance-ai/shared";
 import { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
-import PurchaseActions from "../_components/purchase-actions";
+import InvoiceItemActions from "../_components/invoice-item-actions";
+
+export const getInvoiceItemType = ({ purchase }: InvoiceItem) => {
+  if (!purchase) return "Assinatura";
+  const { installment, installments } = purchase;
+  return installments > 1
+    ? `Parcela ${installment}/${installments}`
+    : "À vista";
+};
 
 export const getInvoiceColumns = (
   creditCards: CreditCard[],
@@ -38,13 +44,7 @@ export const getInvoiceColumns = (
   {
     accessorKey: "purchase",
     header: "Tipo",
-    cell: ({ row: { original: item } }) => {
-      if (!item.purchase) return "Assinatura";
-      const { installment, installments } = item.purchase;
-      return installments > 1
-        ? `Parcela ${installment}/${installments}`
-        : "À vista";
-    },
+    cell: ({ row: { original: item } }) => getInvoiceItemType(item),
   },
   {
     accessorKey: "amount",
@@ -54,27 +54,8 @@ export const getInvoiceColumns = (
   {
     accessorKey: "actions",
     header: "",
-    cell: ({ row: { original: item } }) => {
-      if (!item.purchase) {
-        return (
-          <Button variant="link" className="text-muted-foreground px-0" asChild>
-            <Link href="/subscriptions">Ver assinaturas</Link>
-          </Button>
-        );
-      }
-      if (!item.purchase.hasEditable) {
-        return (
-          <span className="text-muted-foreground text-sm">
-            Fatura fechada ou paga
-          </span>
-        );
-      }
-      return (
-        <PurchaseActions
-          item={{ ...item, purchase: item.purchase }}
-          creditCards={creditCards}
-        />
-      );
-    },
+    cell: ({ row: { original: item } }) => (
+      <InvoiceItemActions item={item} creditCards={creditCards} />
+    ),
   },
 ];

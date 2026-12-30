@@ -190,7 +190,7 @@ const PurchaseForm = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-2 items-start gap-4">
+        <div className="grid items-start gap-6 sm:grid-cols-2 sm:gap-4">
           <FormField
             control={form.control}
             name="date"
@@ -218,6 +218,7 @@ const PurchaseForm = ({
                 <FormControl>
                   <Input
                     type="number"
+                    inputMode="numeric"
                     min={1}
                     max={MAX_INSTALLMENTS}
                     readOnly={purchase?.hasLocked}
@@ -237,7 +238,9 @@ const PurchaseForm = ({
         </div>
         <div
           className={
-            creditCards.length > 1 ? "grid grid-cols-2 items-start gap-4" : ""
+            creditCards.length > 1
+              ? "grid items-start gap-6 sm:grid-cols-2 sm:gap-4"
+              : ""
           }
         >
           <FormField

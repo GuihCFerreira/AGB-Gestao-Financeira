@@ -153,7 +153,7 @@ const SubscriptionForm = ({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <FormField
           control={form.control}
           name="name"
@@ -186,7 +186,7 @@ const SubscriptionForm = ({
             </FormItem>
           )}
         />
-        <div className="grid grid-cols-2 items-start gap-4">
+        <div className="grid items-start gap-6 sm:grid-cols-2 sm:gap-4">
           <FormField
             control={form.control}
             name="day"
@@ -246,7 +246,7 @@ const SubscriptionForm = ({
             )}
           />
         </div>
-        <div className="grid grid-cols-2 items-start gap-4">
+        <div className="grid items-start gap-6 sm:grid-cols-2 sm:gap-4">
           <FormField
             control={form.control}
             name="category"

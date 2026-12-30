@@ -3,6 +3,7 @@
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -11,7 +12,6 @@ import {
   AlertDialogTrigger,
 } from "@/app/_components/ui/alert-dialog";
 import { Button } from "@/app/_components/ui/button";
-import { AlertDialogCancel } from "@radix-ui/react-alert-dialog";
 import { TrashIcon } from "lucide-react";
 import { deleteTransaction } from "@/app/_actions/transactions";
 import { toast } from "sonner";

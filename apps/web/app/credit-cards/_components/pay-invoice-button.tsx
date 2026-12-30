@@ -142,7 +142,7 @@ const PayInvoiceButton = (props: PayInvoiceButtonProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button className="rounded-full font-bold">
+        <Button className="w-full rounded-full font-bold sm:w-auto">
           Pagar fatura
           <CircleDollarSignIcon />
         </Button>

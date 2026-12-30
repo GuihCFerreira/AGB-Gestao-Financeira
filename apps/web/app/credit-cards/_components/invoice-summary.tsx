@@ -1,3 +1,4 @@
+import MonthNavigation from "@/app/_components/month-navigation";
 import StatusBadge from "@/app/_components/status-badge";
 import { Badge } from "@/app/_components/ui/badge";
 import { Button } from "@/app/_components/ui/button";
@@ -7,13 +8,11 @@ import {
   addMonths,
   type CreditCard,
   formatDate,
-  formatReferenceMonth,
   type Invoice,
   InvoiceStatus,
   startOfDay,
   TransactionType,
 } from "@finance-ai/shared";
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import PayInvoiceButton from "./pay-invoice-button";
 
@@ -46,23 +45,15 @@ const InvoiceSummary = ({ creditCard, invoice }: InvoiceSummaryProps) => {
     `/credit-cards?card=${creditCard.id}&month=${addMonths(month, months)}`;
 
   return (
-    <Card className="space-y-4 p-6">
-      <div className="flex items-center justify-between">
+    <Card className="space-y-4 p-4 sm:p-6">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href={getHref(-1)} aria-label="Fatura anterior">
-                <ChevronLeftIcon />
-              </Link>
-            </Button>
-            <h2 className="w-52 text-center text-lg font-bold first-letter:uppercase">
-              {formatReferenceMonth(month)}
-            </h2>
-            <Button variant="ghost" size="icon" asChild>
-              <Link href={getHref(1)} aria-label="Próxima fatura">
-                <ChevronRightIcon />
-              </Link>
-            </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <MonthNavigation
+              month={month}
+              previous={{ href: getHref(-1), label: "Fatura anterior" }}
+              next={{ href: getHref(1), label: "Próxima fatura" }}
+            />
             <Badge className={`pointer-events-none ${badge.className}`}>
               {badge.label}
             </Badge>
@@ -75,20 +66,24 @@ const InvoiceSummary = ({ creditCard, invoice }: InvoiceSummaryProps) => {
               </Button>
             )}
           </div>
-          <p className="text-muted-foreground px-3 text-sm">
+          <p className="text-muted-foreground text-sm sm:px-3">
             {status === InvoiceStatus.CLOSED ? "Fechou" : "Fecha"} em{" "}
             {formatDate(closingDate)} · Vence em {formatDate(dueDate)}
           </p>
         </div>
-        <div className="flex items-center gap-8 text-right">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4 sm:gap-x-8 sm:px-3 xl:px-0 xl:text-right">
           <div className="space-y-1">
             <p className="text-muted-foreground text-sm">Total da fatura</p>
-            <p className="text-3xl font-bold">{formatCurrency(total)}</p>
+            <p className="text-xl font-bold sm:text-3xl">
+              {formatCurrency(total)}
+            </p>
           </div>
           {payments.length > 0 && (
             <div className="space-y-1">
               <p className="text-muted-foreground text-sm">Em aberto</p>
-              <p className="text-3xl font-bold">{formatCurrency(openTotal)}</p>
+              <p className="text-xl font-bold sm:text-3xl">
+                {formatCurrency(openTotal)}
+              </p>
             </div>
           )}
           {status !== InvoiceStatus.FUTURE && openTotal > 0 && (
@@ -97,7 +92,7 @@ const InvoiceSummary = ({ creditCard, invoice }: InvoiceSummaryProps) => {
         </div>
       </div>
       {payments.length > 0 && (
-        <div className="flex flex-wrap gap-x-6 gap-y-1 border-t px-3 pt-4 text-sm">
+        <div className="flex flex-wrap gap-x-6 gap-y-1 border-t pt-4 text-sm sm:px-3">
           <p className="text-muted-foreground">
             Pago: {formatCurrency(paidTotal)}
           </p>

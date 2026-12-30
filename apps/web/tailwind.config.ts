@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 export default {
   darkMode: ["class"],
@@ -59,5 +60,12 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate"), require("@tailwindcss/typography")],
+  plugins: [
+    require("tailwindcss-animate"),
+    require("@tailwindcss/typography"),
+    // Telas em que um formulário longo cabe com um campo por linha.
+    plugin(({ addVariant }) =>
+      addVariant("tall", "@media (min-width: 640px) and (min-height: 900px)"),
+    ),
+  ],
 } satisfies Config;

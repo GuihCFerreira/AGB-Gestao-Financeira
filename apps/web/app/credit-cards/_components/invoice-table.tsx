@@ -1,9 +1,18 @@
 "use client";
 
+import DataCard from "@/app/_components/data-card";
+import PlannedBadge from "@/app/_components/planned-badge";
 import { DataTable } from "@/app/_components/ui/data-table";
-import type { CreditCard, InvoiceItem } from "@finance-ai/shared";
+import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
+import { formatCurrency } from "@/app/_utils/currency";
+import {
+  type CreditCard,
+  formatDate,
+  type InvoiceItem,
+} from "@finance-ai/shared";
 import { useMemo } from "react";
-import { getInvoiceColumns } from "../_columns";
+import { getInvoiceColumns, getInvoiceItemType } from "../_columns";
+import InvoiceItemActions from "./invoice-item-actions";
 
 interface InvoiceTableProps {
   items: InvoiceItem[];
@@ -16,6 +25,19 @@ const InvoiceTable = ({ items, creditCards }: InvoiceTableProps) => {
     <DataTable
       columns={columns}
       data={items}
+      renderCard={(item) => (
+        <DataCard
+          title={item.name}
+          value={formatCurrency(item.amount)}
+          details={[
+            formatDate(item.date),
+            TRANSACTION_CATEGORY_LABELS[item.category],
+            getInvoiceItemType(item),
+          ]}
+          status={item.isForecast && <PlannedBadge />}
+          actions={<InvoiceItemActions item={item} creditCards={creditCards} />}
+        />
+      )}
       emptyMessage="Nenhuma despesa nesta fatura."
     />
   );

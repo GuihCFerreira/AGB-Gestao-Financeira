@@ -14,7 +14,7 @@ const ErrorPage = ({ error, reset }: ErrorPageProps) => {
   }, [error]);
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
       <h1 className="text-2xl font-bold">Não foi possível carregar a página</h1>
       <p className="text-muted-foreground">
         O servidor pode estar indisponível. Tente novamente em instantes.

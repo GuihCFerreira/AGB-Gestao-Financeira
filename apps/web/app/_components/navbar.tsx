@@ -1,60 +1,75 @@
 "use client";
 
 import { UserButton } from "@clerk/nextjs";
+import {
+  ArrowDownUpIcon,
+  CreditCardIcon,
+  LayoutDashboardIcon,
+  RepeatIcon,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+const NAV_LINKS = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboardIcon },
+  { href: "/transactions", label: "Transações", icon: ArrowDownUpIcon },
+  { href: "/credit-cards", label: "Cartões", icon: CreditCardIcon },
+  { href: "/subscriptions", label: "Assinaturas", icon: RepeatIcon },
+];
+
+const getLinkProps = (href: string, pathName: string) => ({
+  href,
+  "aria-current": pathName === href ? ("page" as const) : undefined,
+});
+
+/** Menu no topo e, abaixo de `lg`, em uma barra fixa no rodapé. */
 const Navbar = () => {
   const pathName = usePathname();
 
   return (
-    <nav className="flex justify-between border-b border-solid px-8 py-4">
-      <div className="flex items-center gap-10">
-        <Image src="/logo.svg" alt="Finance AI" width={173} height={39} />
-        <Link
-          href="/"
-          className={
-            pathName === "/"
-              ? "text-primary font-bold"
-              : "text-muted-foreground"
-          }
-        >
-          Dashboard
-        </Link>
-        <Link
-          href="/transactions"
-          className={
-            pathName === "/transactions"
-              ? "text-primary font-bold"
-              : "text-muted-foreground"
-          }
-        >
-          Transações
-        </Link>
-        <Link
-          href="/credit-cards"
-          className={
-            pathName === "/credit-cards"
-              ? "text-primary font-bold"
-              : "text-muted-foreground"
-          }
-        >
-          Cartões
-        </Link>
-        <Link
-          href="/subscriptions"
-          className={
-            pathName === "/subscriptions"
-              ? "text-primary font-bold"
-              : "text-muted-foreground"
-          }
-        >
-          Assinaturas
-        </Link>
-      </div>
-      <UserButton showName />
-    </nav>
+    <>
+      <header className="flex items-center justify-between border-b border-solid px-4 py-3 lg:px-8 lg:py-4">
+        <div className="flex items-center gap-10">
+          <Image
+            src="/logo.svg"
+            alt="Finance AI"
+            width={173}
+            height={39}
+            className="h-8 w-auto lg:h-[39px]"
+          />
+          <nav className="hidden items-center gap-10 lg:flex">
+            {NAV_LINKS.map(({ href, label }) => (
+              <Link
+                key={href}
+                {...getLinkProps(href, pathName)}
+                className="text-muted-foreground aria-[current]:text-primary aria-[current]:font-bold"
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <UserButton
+          showName
+          appearance={{
+            elements: { userButtonOuterIdentifier: "max-sm:!hidden" },
+          }}
+        />
+      </header>
+      <nav className="bg-background fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t lg:hidden">
+        {NAV_LINKS.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            {...getLinkProps(href, pathName)}
+            className="text-muted-foreground aria-[current]:text-primary flex h-16 flex-col items-center justify-center gap-1 text-xs aria-[current]:font-bold"
+          >
+            <Icon size={20} />
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </>
   );
 };
 

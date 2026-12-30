@@ -10,6 +10,7 @@ export const MoneyInput = forwardRef(
   ) => {
     return (
       <NumericFormat
+        inputMode="decimal"
         {...props}
         thousandSeparator="."
         decimalSeparator=","

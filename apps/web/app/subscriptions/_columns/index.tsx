@@ -1,4 +1,3 @@
-import { Badge } from "@/app/_components/ui/badge";
 import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import {
@@ -8,8 +7,18 @@ import {
   type Subscription,
 } from "@finance-ai/shared";
 import { ColumnDef } from "@tanstack/react-table";
-import CancelSubscriptionButton from "../_components/cancel-subscription-button";
-import EditSubscriptionButton from "../_components/edit-subscription-button";
+import SubscriptionActions from "../_components/subscription-actions";
+import SubscriptionStatus from "../_components/subscription-status";
+
+/** Nome do cartão em que a assinatura é lançada, se for em um. */
+export const getChargeMethod = (
+  { chargeToCreditCard, creditCardId }: Subscription,
+  creditCards: CreditCard[],
+) =>
+  chargeToCreditCard
+    ? (creditCards.find(({ id }) => id === creditCardId)?.name ??
+      "Cartão de crédito")
+    : "Fora do cartão";
 
 export const getSubscriptionColumns = (
   creditCards: CreditCard[],
@@ -46,37 +55,23 @@ export const getSubscriptionColumns = (
     accessorKey: "chargeToCreditCard",
     header: "Forma de lançamento",
     cell: ({ row: { original: subscription } }) =>
-      subscription.chargeToCreditCard
-        ? (creditCards.find(({ id }) => id === subscription.creditCardId)
-            ?.name ?? "Cartão de crédito")
-        : "Fora do cartão",
+      getChargeMethod(subscription, creditCards),
   },
   {
     accessorKey: "canceledAt",
     header: "Status",
-    cell: ({ row: { original: subscription } }) =>
-      subscription.canceledAt || subscription.isEnded ? (
-        <Badge variant="outline" className="text-muted-foreground">
-          {subscription.canceledAt ? "Cancelada" : "Encerrada"}
-        </Badge>
-      ) : (
-        <Badge className="bg-muted text-primary hover:bg-muted">Ativa</Badge>
-      ),
+    cell: ({ row: { original: subscription } }) => (
+      <SubscriptionStatus subscription={subscription} />
+    ),
   },
   {
     accessorKey: "actions",
     header: "",
-    cell: ({ row: { original: subscription } }) =>
-      !subscription.canceledAt && (
-        <div className="space-x-1">
-          <EditSubscriptionButton
-            subscription={subscription}
-            creditCards={creditCards}
-          />
-          {!subscription.isEnded && (
-            <CancelSubscriptionButton subscription={subscription} />
-          )}
-        </div>
-      ),
+    cell: ({ row: { original: subscription } }) => (
+      <SubscriptionActions
+        subscription={subscription}
+        creditCards={creditCards}
+      />
+    ),
   },
 ];

@@ -28,7 +28,10 @@ const CreditCardSelect = ({
       value={selectedId}
       onValueChange={(id) => push(`/credit-cards?card=${id}`)}
     >
-      <SelectTrigger aria-label="Cartão" className="w-[220px] rounded-full">
+      <SelectTrigger
+        aria-label="Cartão"
+        className="rounded-full max-sm:basis-full sm:w-[220px]"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
