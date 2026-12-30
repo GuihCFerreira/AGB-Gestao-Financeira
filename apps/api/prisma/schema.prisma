@@ -18,8 +18,8 @@ model Transaction {
   createdAt     DateTime                 @default(now())
   updatedAt     DateTime                 @updatedAt
   userId        String
-  // Dia (AAAA-MM-DD) em que foi paga ou recebida. Não se aplica ao cartão, em
-  // que vale o pagamento da fatura.
+  // Dia (AAAA-MM-DD) em que entrou no saldo real. Os depósitos entram na própria
+  // data. Não se aplica ao cartão, em que vale o pagamento da fatura.
   settledOn     String?
 
   // Preenchidos só nos lançamentos gerados por uma assinatura.
@@ -133,6 +133,7 @@ enum TransactionCategory {
   HEALTH
   UTILITY
   SALARY
+  REIMBURSEMENT // Só em depósitos
   EDUCATION
   OTHER
 }

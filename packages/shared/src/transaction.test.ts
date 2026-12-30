@@ -1,13 +1,59 @@
 import { expect, it } from "vitest";
-import { getSettledOn } from "./transaction";
+import { subscriptionFormSchema } from "./subscription";
+import {
+  getSettledOn,
+  isCategoryAllowed,
+  transactionFormSchema,
+} from "./transaction";
 
 const now = new Date("2026-06-15T12:00:00Z");
 
 it.each([
-  ["passada", "2026-06-10T12:00:00Z", null, "2026-06-10"],
-  ["de hoje", "2026-06-15T12:00:00Z", null, "2026-06-15"],
-  ["adiantada", "2026-07-05T12:00:00Z", null, "2026-06-15"],
-  ["já marcada", "2026-07-05T12:00:00Z", "2026-06-01", "2026-06-01"],
-])("transação %s entra no saldo em um dia certo", (_n, date, previous, day) => {
-  expect(getSettledOn(new Date(date), previous, now)).toBe(day);
+  ["em aberto", "2026-06-10T12:00:00Z", false, null, null],
+  ["passada", "2026-06-10T12:00:00Z", true, null, "2026-06-10"],
+  ["de hoje", "2026-06-15T12:00:00Z", true, null, "2026-06-15"],
+  ["adiantada", "2026-07-05T12:00:00Z", true, null, "2026-06-15"],
+  ["já marcada", "2026-07-05T12:00:00Z", false, "2026-06-01", "2026-06-01"],
+])(
+  "despesa %s entra no saldo no dia certo",
+  (_name, date, isSettled, previous, day) => {
+    const expense = {
+      type: "EXPENSE",
+      date: new Date(date),
+      isSettled,
+    } as const;
+    expect(getSettledOn(expense, previous, now)).toBe(day);
+  },
+);
+
+it.each(["2026-06-10", "2026-07-05"])(
+  "depósito de %s entra no saldo na própria data, sem ser marcado",
+  (day) => {
+    const date = new Date(`${day}T12:00:00Z`);
+    const deposit = { type: "DEPOSIT", date, isSettled: false } as const;
+    expect(getSettledOn(deposit, null, now)).toBe(day);
+  },
+);
+
+it("reembolso só vale para depósitos", () => {
+  expect(isCategoryAllowed("REIMBURSEMENT", "DEPOSIT")).toBe(true);
+  expect(isCategoryAllowed("REIMBURSEMENT", "EXPENSE")).toBe(false);
+  expect(isCategoryAllowed("REIMBURSEMENT", "INVESTMENT")).toBe(false);
+  expect(isCategoryAllowed("SALARY", "EXPENSE")).toBe(true);
+
+  const transaction = {
+    name: "Farmácia",
+    amount: 50,
+    category: "REIMBURSEMENT",
+    paymentMethod: "PIX",
+    date: now,
+    isSettled: false,
+  };
+  const isValid = (type: string) =>
+    transactionFormSchema.safeParse({ ...transaction, type }).success;
+  expect(isValid("DEPOSIT")).toBe(true);
+  expect(isValid("EXPENSE")).toBe(false);
+  expect(
+    subscriptionFormSchema.shape.category.safeParse("REIMBURSEMENT").success,
+  ).toBe(false);
 });

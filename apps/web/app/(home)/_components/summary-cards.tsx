@@ -14,7 +14,7 @@ interface SummaryCardsProps {
   period: Period;
 }
 
-const getPendingDetail = (type: TransactionType, amount: number) =>
+const getPendingDetail = (type: keyof typeof PENDING_LABELS, amount: number) =>
   amount > 0
     ? `${formatCurrency(amount)} ${PENDING_LABELS[type].toLowerCase()}`
     : undefined;
@@ -39,10 +39,6 @@ const SummaryCards = ({ dashboard, period }: SummaryCardsProps) => {
         <SummaryCard
           title="Receita"
           amount={depositsTotal}
-          detail={getPendingDetail(
-            TransactionType.DEPOSIT,
-            pending.depositsTotal,
-          )}
           icon={<TrendingUpIcon size={16} className="text-primary" />}
         />
         <SummaryCard

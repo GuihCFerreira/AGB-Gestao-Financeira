@@ -184,7 +184,7 @@ export const getDashboard = async (
   // O gasto sai das despesas da fatura. Os pagamentos só mudam o pendente.
   const items = [...transactions, ...otherForecast, ...invoiceItems];
   const totals = getTotals(items);
-  const pending = getTotals([
+  const pendingTotals = getTotals([
     ...transactions.filter(({ settledOn }) => !settledOn),
     ...otherForecast,
     ...invoiceEntries.filter(
@@ -226,7 +226,10 @@ export const getDashboard = async (
   return {
     ...totals,
     ...balances,
-    pending,
+    pending: {
+      investmentsTotal: pendingTotals.investmentsTotal,
+      expensesTotal: pendingTotals.expensesTotal,
+    },
     typesPercentage: {
       DEPOSIT: getPercentage(depositsTotal, allTypesTotal),
       EXPENSE: getPercentage(expensesTotal, allTypesTotal),

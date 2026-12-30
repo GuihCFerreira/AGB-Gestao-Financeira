@@ -2,7 +2,7 @@ import { z } from "zod";
 import { creditCardIdSchema } from "./credit-card";
 import { dateStringSchema } from "./date";
 import { toCents } from "./money";
-import { transactionFormSchema } from "./transaction";
+import { expenseFieldsSchema } from "./transaction";
 
 /** O que o valor informado representa em uma compra parcelada. */
 export const PurchaseAmountType = {
@@ -37,21 +37,19 @@ export const getInstallmentAmounts = ({
     ? splitAmount(amount, installments)
     : Array.from({ length: installments }, () => toCents(amount) / 100);
 
-const purchaseSchema = transactionFormSchema
-  .pick({ name: true, amount: true, category: true })
-  .extend({
-    creditCardId: creditCardIdSchema,
-    /** Data da compra (`AAAA-MM-DD`), que define a primeira fatura. */
-    date: dateStringSchema,
-    installments: z
-      .number({ error: "O número de parcelas é obrigatório." })
-      .int({ error: "O número de parcelas deve ser inteiro." })
-      .min(1, { error: "A compra deve ter pelo menos 1 parcela." })
-      .max(MAX_INSTALLMENTS, {
-        error: `A compra deve ter no máximo ${MAX_INSTALLMENTS} parcelas.`,
-      }),
-    amountType: z.enum(PurchaseAmountType),
-  });
+const purchaseSchema = expenseFieldsSchema.extend({
+  creditCardId: creditCardIdSchema,
+  /** Data da compra (`AAAA-MM-DD`), que define a primeira fatura. */
+  date: dateStringSchema,
+  installments: z
+    .number({ error: "O número de parcelas é obrigatório." })
+    .int({ error: "O número de parcelas deve ser inteiro." })
+    .min(1, { error: "A compra deve ter pelo menos 1 parcela." })
+    .max(MAX_INSTALLMENTS, {
+      error: `A compra deve ter no máximo ${MAX_INSTALLMENTS} parcelas.`,
+    }),
+  amountType: z.enum(PurchaseAmountType),
+});
 export type PurchaseForm = z.infer<typeof purchaseSchema>;
 
 const hasNoEmptyInstallment = (purchase: PurchaseForm) =>

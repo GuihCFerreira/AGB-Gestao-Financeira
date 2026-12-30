@@ -31,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/_components/ui/select";
-import { TRANSACTION_CATEGORY_OPTIONS } from "@/app/_constants/transactions";
+import { EXPENSE_CATEGORY_OPTIONS } from "@/app/_constants/transactions";
 import {
   type CreditCard,
   formatDate,
@@ -263,7 +263,7 @@ const SubscriptionForm = ({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {TRANSACTION_CATEGORY_OPTIONS.map((option) => (
+                    {EXPENSE_CATEGORY_OPTIONS.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>

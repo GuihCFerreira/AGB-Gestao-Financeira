@@ -1,4 +1,5 @@
 import {
+  isCategoryAllowed,
   TransactionCategory,
   TransactionPaymentMethod,
   TransactionType,
@@ -14,16 +15,17 @@ export const TRANSACTION_PAYMENT_METHOD_ICONS = {
   [TransactionPaymentMethod.OTHER]: "/other.svg",
 };
 
-/** Situação de um lançamento que já entrou no saldo real. */
+/**
+ * Situação de um lançamento que já entrou no saldo real. Depósitos não têm
+ * situação, porque entram direto.
+ */
 export const SETTLED_LABELS = {
-  [TransactionType.DEPOSIT]: "Recebido",
   [TransactionType.EXPENSE]: "Pago",
   [TransactionType.INVESTMENT]: "Aplicado",
 };
 
 /** Situação de um lançamento que só entrou no saldo previsto. */
 export const PENDING_LABELS = {
-  [TransactionType.DEPOSIT]: "A receber",
   [TransactionType.EXPENSE]: "Em aberto",
   [TransactionType.INVESTMENT]: "A aplicar",
 };
@@ -35,6 +37,7 @@ export const TRANSACTION_CATEGORY_LABELS = {
   HEALTH: "Saúde",
   HOUSING: "Moradia",
   OTHER: "Outros",
+  REIMBURSEMENT: "Reembolso",
   SALARY: "Salário",
   TRANSPORTATION: "Transporte",
   UTILITY: "Utilidades",
@@ -100,7 +103,7 @@ export const TRANSACTION_PAYMENT_METHOD_OPTIONS = [
   },
 ];
 
-export const TRANSACTION_CATEGORY_OPTIONS = [
+const TRANSACTION_CATEGORY_OPTIONS = [
   {
     value: TransactionCategory.EDUCATION,
     label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.EDUCATION],
@@ -126,6 +129,10 @@ export const TRANSACTION_CATEGORY_OPTIONS = [
     label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.OTHER],
   },
   {
+    value: TransactionCategory.REIMBURSEMENT,
+    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.REIMBURSEMENT],
+  },
+  {
     value: TransactionCategory.SALARY,
     label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.SALARY],
   },
@@ -138,3 +145,12 @@ export const TRANSACTION_CATEGORY_OPTIONS = [
     label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.UTILITY],
   },
 ];
+
+export const getCategoryOptions = (type: TransactionType) =>
+  TRANSACTION_CATEGORY_OPTIONS.filter(({ value }) =>
+    isCategoryAllowed(value, type),
+  );
+
+export const EXPENSE_CATEGORY_OPTIONS = getCategoryOptions(
+  TransactionType.EXPENSE,
+);

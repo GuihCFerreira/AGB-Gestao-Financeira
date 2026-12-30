@@ -19,9 +19,9 @@ export interface DashboardTotals {
 }
 
 export const DashboardEntryStatus = {
-  /** Paga ou recebida. */
+  /** Já conta no saldo real. */
   SETTLED: "SETTLED",
-  /** Em aberto ou a receber. */
+  /** Em aberto. */
   PENDING: "PENDING",
   /** Previsão de uma assinatura, ainda sem lançamento gravado. */
   FORECAST: "FORECAST",
@@ -47,8 +47,8 @@ export interface DashboardEntry {
  * vencimento da fatura, pelas despesas dela, e nunca pelos pagamentos.
  */
 export interface Dashboard extends DashboardTotals {
-  /** Quanto dos totais ainda não foi pago ou recebido. */
-  pending: DashboardTotals;
+  /** Quanto dos totais ainda não foi pago. Depósitos nunca ficam pendentes. */
+  pending: Omit<DashboardTotals, "depositsTotal">;
   /** O que já foi recebido menos o que já foi pago, desde o início. */
   realBalance: number;
   /** Saldo real com tudo o que está pendente até o fim do mês exibido. */

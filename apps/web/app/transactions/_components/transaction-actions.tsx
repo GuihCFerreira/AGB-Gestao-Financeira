@@ -1,5 +1,5 @@
 import { Button } from "@/app/_components/ui/button";
-import type { Transaction } from "@finance-ai/shared";
+import { type Transaction, TransactionType } from "@finance-ai/shared";
 import { CreditCardIcon } from "lucide-react";
 import Link from "next/link";
 import DeleteTransactionButton from "./delete-transaction-button";
@@ -29,9 +29,14 @@ const TransactionActions = ({ transaction }: TransactionActionsProps) => (
       </Button>
     ) : (
       <>
-        {!transaction.isSettled && (
-          <SettleTransactionButton transaction={transaction} />
-        )}
+        {transaction.type !== TransactionType.DEPOSIT &&
+          !transaction.isSettled && (
+            <SettleTransactionButton
+              id={transaction.id}
+              name={transaction.name}
+              type={transaction.type}
+            />
+          )}
         <EditTransactionButton transaction={transaction} />
         <DeleteTransactionButton transactionId={transaction.id} />
       </>

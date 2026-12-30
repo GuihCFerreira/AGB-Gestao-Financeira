@@ -107,6 +107,25 @@ describe("transações", () => {
     expect(await list()).toMatchObject([{ id, isSettled: true }]);
   });
 
+  it("um depósito já nasce recebido e, se virar despesa, fica em aberto", async () => {
+    const deposit = { type: "DEPOSIT", category: "REIMBURSEMENT" };
+    const { id } = await create(deposit);
+    expect(await list()).toMatchObject([{ ...deposit, isSettled: true }]);
+
+    const update = (payload: object) =>
+      app.inject({
+        method: "PUT",
+        url: `/transactions/${id}`,
+        headers: alice,
+        payload: { ...body, ...payload },
+      });
+    expect((await update({ category: "REIMBURSEMENT" })).statusCode).toBe(400);
+    expect((await update({})).statusCode).toBe(204);
+    expect(await list()).toMatchObject([{ type: "EXPENSE", isSettled: false }]);
+    await update(deposit);
+    expect(await list()).toMatchObject([{ ...deposit, isSettled: true }]);
+  });
+
   it("não tem limite mensal", async () => {
     // O plano gratuito do projeto original parava em 10.
     for (let index = 0; index < 11; index++) await create();
@@ -121,6 +140,7 @@ describe("transações", () => {
     { date: "ontem" },
     { date: null },
     { isSettled: "sim" },
+    { category: "REIMBURSEMENT" },
   ])("rejeita %j", async (overrides) => {
     const response = await app.inject({
       method: "POST",
@@ -148,7 +168,7 @@ describe("dashboard", () => {
     const dashboard = response.json<Dashboard>();
     expect(dashboard).toMatchObject({
       // A despesa de 2020 continua em aberto, e por isso passa para este mês.
-      realBalance: 0,
+      realBalance: 1000,
       expectedBalance: -499,
       depositsTotal: 1000,
       expensesTotal: 200,

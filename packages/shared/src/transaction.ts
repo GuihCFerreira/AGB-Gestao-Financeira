@@ -18,6 +18,7 @@ export const TransactionCategory = {
   HEALTH: "HEALTH",
   UTILITY: "UTILITY",
   SALARY: "SALARY",
+  REIMBURSEMENT: "REIMBURSEMENT",
   EDUCATION: "EDUCATION",
   OTHER: "OTHER",
 } as const;
@@ -36,8 +37,17 @@ export const TransactionPaymentMethod = {
 export type TransactionPaymentMethod =
   (typeof TransactionPaymentMethod)[keyof typeof TransactionPaymentMethod];
 
-/** Validação do formulário no frontend, onde a data é um `Date`. */
-export const transactionFormSchema = z.object({
+/** Reembolso é dinheiro que volta, então só vale para depósitos. */
+export const isCategoryAllowed = (
+  category: TransactionCategory,
+  type: TransactionType,
+) =>
+  category !== TransactionCategory.REIMBURSEMENT ||
+  type === TransactionType.DEPOSIT;
+
+const categoryError = { error: "Essa categoria só vale para depósitos." };
+
+const transactionSchema = z.object({
   name: z
     .string()
     .trim()
@@ -55,30 +65,60 @@ export const transactionFormSchema = z.object({
     error: "O método de pagamento é obrigatório.",
   }),
   date: z.date({ error: "A data é obrigatória." }),
-  /** Se já foi paga ou, nas receitas, recebida. Não dá para desfazer. */
+  /** Se já foi paga. Não dá para desfazer. Os depósitos ignoram esse campo. */
   isSettled: z.boolean(),
 });
+
+const hasAllowedCategory = ({
+  category,
+  type,
+}: Pick<z.infer<typeof transactionSchema>, "category" | "type">) =>
+  isCategoryAllowed(category, type);
+
+/** Validação do formulário no frontend, onde a data é um `Date`. */
+export const transactionFormSchema = transactionSchema.refine(
+  hasAllowedCategory,
+  { ...categoryError, path: ["category"] },
+);
 export type TransactionForm = z.infer<typeof transactionFormSchema>;
 
 /** Validação do corpo da requisição na API, onde a data chega como ISO 8601. */
-export const transactionBodySchema = transactionFormSchema.extend({
-  date: z.iso.datetime().transform((value) => new Date(value)),
-});
+export const transactionBodySchema = transactionSchema
+  .extend({ date: z.iso.datetime().transform((value) => new Date(value)) })
+  .refine(hasAllowedCategory, { ...categoryError, path: ["category"] });
 export type TransactionBody = z.infer<typeof transactionBodySchema>;
+
+/** Campos em comum das compras no cartão e das assinaturas. */
+export const expenseFieldsSchema = transactionSchema
+  .pick({ name: true, amount: true })
+  .extend({
+    category: transactionSchema.shape.category.refine(
+      (category) => isCategoryAllowed(category, TransactionType.EXPENSE),
+      categoryError,
+    ),
+  });
 
 export const transactionIdSchema = z.cuid();
 
 /**
- * Dia (`AAAA-MM-DD`) em que uma transação paga ou recebida entra no saldo real:
- * o da própria transação ou, se ela for adiantada, o dia em que foi marcada.
+ * Dia (`AAAA-MM-DD`) em que uma transação entra no saldo real, ou `null` se ela
+ * ainda está em aberto. Um depósito entra sempre, na própria data. As demais
+ * entram depois de pagas: na própria data ou, se for antes, no dia em que foram
+ * marcadas.
  */
 export const getSettledOn = (
-  date: Date,
-  previousSettledOn: string | null,
+  {
+    type,
+    date,
+    isSettled,
+  }: Pick<TransactionForm, "type" | "date" | "isSettled">,
+  previousSettledOn: string | null = null,
   now = new Date(),
 ) => {
-  const settledOn = previousSettledOn ?? getToday(now);
   const transactionDate = toDateString(date);
+  if (type === TransactionType.DEPOSIT) return transactionDate;
+  if (!isSettled && !previousSettledOn) return null;
+  const settledOn = previousSettledOn ?? getToday(now);
   return transactionDate < settledOn ? transactionDate : settledOn;
 };
 
@@ -91,7 +131,7 @@ export interface Transaction {
   category: TransactionCategory;
   paymentMethod: TransactionPaymentMethod;
   date: string;
-  /** Se já foi paga ou recebida. Nos itens de cartão, vale o da fatura. */
+  /** Se já foi paga. Todo depósito já conta como recebido. */
   isSettled: boolean;
   /** Preenchidos nos itens de cartão, que só mudam pela tela de Cartões. */
   creditCardId: string | null;

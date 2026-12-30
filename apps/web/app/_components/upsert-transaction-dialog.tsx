@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import {
+  isCategoryAllowed,
   TransactionCategory,
   type TransactionForm as TransactionFormValues,
   transactionFormSchema,
@@ -36,8 +37,8 @@ import {
   SelectValue,
 } from "./ui/select";
 import {
+  getCategoryOptions,
   SETTLED_LABELS,
-  TRANSACTION_CATEGORY_OPTIONS,
   TRANSACTION_PAYMENT_METHOD_OPTIONS,
   TRANSACTION_TYPE_OPTIONS,
 } from "../_constants/transactions";
@@ -61,18 +62,32 @@ const TransactionForm = ({
   transactionId,
 }: TransactionFormProps) => {
   const isUpdate = Boolean(transactionId);
+  // Depósitos entram direto no saldo. Se um deles virar despesa, a escolha de
+  // já ter sido paga começa do zero.
+  const wasSettled =
+    defaultValues?.type !== TransactionType.DEPOSIT &&
+    Boolean(defaultValues?.isSettled);
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
-    defaultValues: defaultValues ?? {
+    defaultValues: {
       amount: 50,
       name: "",
       type: TransactionType.EXPENSE,
       category: TransactionCategory.OTHER,
       paymentMethod: TransactionPaymentMethod.CASH,
       date: new Date(),
-      isSettled: false,
+      ...defaultValues,
+      isSettled: wasSettled,
     },
   });
+  const type = form.watch("type");
+
+  const handleTypeChange = (newType: TransactionType) => {
+    form.setValue("type", newType, { shouldDirty: true });
+    if (!isCategoryAllowed(form.getValues("category"), newType)) {
+      form.setValue("category", TransactionCategory.OTHER);
+    }
+  };
 
   // Compras no cartão são lançadas na tela de Cartões, para entrar na fatura.
   // A opção só aparece em transações antigas que já a usavam.
@@ -143,7 +158,7 @@ const TransactionForm = ({
               <FormItem>
                 <FormLabel>Tipo</FormLabel>
                 <Select
-                  onValueChange={field.onChange}
+                  onValueChange={handleTypeChange}
                   defaultValue={field.value}
                 >
                   <FormControl>
@@ -171,17 +186,14 @@ const TransactionForm = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Categoria</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                >
+                <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione a categoria..." />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {TRANSACTION_CATEGORY_OPTIONS.map((option) => (
+                    {getCategoryOptions(type).map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
@@ -231,31 +243,33 @@ const TransactionForm = ({
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="isSettled"
-          render={({ field }) => (
-            <FormItem className="flex items-center gap-3 space-y-0">
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={defaultValues?.isSettled}
-                />
-              </FormControl>
-              <div className="space-y-1">
-                <FormLabel>
-                  Já foi {SETTLED_LABELS[form.watch("type")].toLowerCase()}
-                </FormLabel>
-                <FormDescription>
-                  {defaultValues?.isSettled
-                    ? "Não é possível desfazer."
-                    : "Até lá, conta só no saldo previsto."}
-                </FormDescription>
-              </div>
-            </FormItem>
-          )}
-        />
+        {type !== TransactionType.DEPOSIT && (
+          <FormField
+            control={form.control}
+            name="isSettled"
+            render={({ field }) => (
+              <FormItem className="flex items-center gap-3 space-y-0">
+                <FormControl>
+                  <Switch
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    disabled={wasSettled}
+                  />
+                </FormControl>
+                <div className="space-y-1">
+                  <FormLabel>
+                    Já foi {SETTLED_LABELS[type].toLowerCase()}
+                  </FormLabel>
+                  <FormDescription>
+                    {wasSettled
+                      ? "Não é possível desfazer."
+                      : "Até lá, conta só no saldo previsto."}
+                  </FormDescription>
+                </div>
+              </FormItem>
+            )}
+          />
+        )}
 
         <DialogFooter className="flex-row justify-end max-sm:[&>button]:flex-1">
           <DialogClose asChild>

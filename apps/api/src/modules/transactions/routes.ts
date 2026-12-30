@@ -2,6 +2,7 @@ import {
   getSettledOn,
   transactionBodySchema,
   transactionIdSchema,
+  TransactionType,
 } from "@finance-ai/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
@@ -43,7 +44,7 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
     const transaction = await db.transaction.create({
       data: {
         ...data,
-        settledOn: isSettled ? getSettledOn(data.date, null) : null,
+        settledOn: getSettledOn({ ...data, isSettled }),
         userId: request.userId,
       },
     });
@@ -53,14 +54,16 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
   app.put("/transactions/:id", async (request, reply) => {
     const { id } = paramsSchema.parse(request.params);
     const { isSettled, ...data } = transactionBodySchema.parse(request.body);
-    const { settledOn } = await getEditableTransaction(id, request.userId);
+    const previous = await getEditableTransaction(id, request.userId);
+    // Uma transação já paga continua assim. Um depósito nunca foi marcado, então
+    // ao virar outro tipo vale o que veio na requisição.
+    const previousSettledOn =
+      previous.type === TransactionType.DEPOSIT ? null : previous.settledOn;
     await db.transaction.update({
       where: { id },
       data: {
         ...data,
-        // Uma transação já paga ou recebida continua assim.
-        settledOn:
-          isSettled || settledOn ? getSettledOn(data.date, settledOn) : null,
+        settledOn: getSettledOn({ ...data, isSettled }, previousSettledOn),
       },
     });
     return reply.code(204).send();
@@ -68,13 +71,15 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
 
   app.post("/transactions/:id/settle", async (request, reply) => {
     const { id } = paramsSchema.parse(request.params);
-    const { date, settledOn } = await getEditableTransaction(
-      id,
-      request.userId,
-    );
+    const transaction = await getEditableTransaction(id, request.userId);
     await db.transaction.update({
       where: { id },
-      data: { settledOn: getSettledOn(date, settledOn) },
+      data: {
+        settledOn: getSettledOn(
+          { ...transaction, isSettled: true },
+          transaction.settledOn,
+        ),
+      },
     });
     return reply.code(204).send();
   });

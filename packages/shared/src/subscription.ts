@@ -6,18 +6,16 @@ import {
   getPreviousReferenceMonth,
   startOfDay,
 } from "./date";
-import { type TransactionCategory, transactionFormSchema } from "./transaction";
+import { type TransactionCategory, expenseFieldsSchema } from "./transaction";
 
-export const subscriptionFormSchema = transactionFormSchema
-  .pick({ name: true, amount: true, category: true })
-  .extend({
-    day: daySchema,
-    chargeToCreditCard: z.boolean(),
-    /** Só pode faltar, com `chargeToCreditCard`, se ainda não há cartões. */
-    creditCardId: creditCardIdSchema.nullable(),
-    /** Último dia em que pode haver cobrança (`AAAA-MM-DD`), se houver fim. */
-    endDate: dateStringSchema.nullable(),
-  });
+export const subscriptionFormSchema = expenseFieldsSchema.extend({
+  day: daySchema,
+  chargeToCreditCard: z.boolean(),
+  /** Só pode faltar, com `chargeToCreditCard`, se ainda não há cartões. */
+  creditCardId: creditCardIdSchema.nullable(),
+  /** Último dia em que pode haver cobrança (`AAAA-MM-DD`), se houver fim. */
+  endDate: dateStringSchema.nullable(),
+});
 export type SubscriptionForm = z.infer<typeof subscriptionFormSchema>;
 
 type ChargeRule = Pick<SubscriptionForm, "day" | "endDate">;

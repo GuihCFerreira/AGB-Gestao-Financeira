@@ -77,7 +77,7 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 | GET    | `/transactions`                              | Lista as transações                                 |
 | POST   | `/transactions`                              | Cria uma transação                                  |
 | PUT    | `/transactions/:id`                          | Atualiza uma transação                              |
-| POST   | `/transactions/:id/settle`                   | Marca como paga ou recebida                         |
+| POST   | `/transactions/:id/settle`                   | Marca como paga                                     |
 | DELETE | `/transactions/:id`                          | Exclui uma transação                                |
 | GET    | `/dashboard?year=AAAA&month=MM`              | Resumo do mês                                       |
 | GET    | `/subscriptions`                             | Lista as assinaturas                                |
@@ -97,10 +97,10 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 
 ## Saldos
 
-Uma transação fica pendente até ser marcada como paga ou recebida, e então guarda em `settledOn` o dia em que entrou no saldo real. Não dá para desfazer. Itens do cartão não usam esse campo: neles, vale o pagamento da fatura.
+Um depósito entra no saldo real na própria data, sem precisar ser marcado. Despesas e investimentos ficam em aberto até serem marcados como pagos, e não dá para desfazer. O campo `settledOn` guarda o dia em que a transação entrou no saldo real. Itens do cartão não usam esse campo: neles, vale o pagamento da fatura.
 
-- **Saldo real:** receitas recebidas menos despesas e investimentos pagos, incluindo os pagamentos de faturas.
-- **Saldo previsto:** saldo real mais as receitas a receber e menos as despesas em aberto, até o fim do mês exibido. Inclui as previsões das assinaturas.
+- **Saldo real:** depósitos menos despesas e investimentos pagos, incluindo os pagamentos de faturas.
+- **Saldo previsto:** saldo real menos as despesas e os investimentos em aberto, até o fim do mês exibido. Inclui as previsões das assinaturas.
 
 Os dois somam desde o início, então a sobra ou a falta de um mês passa para o seguinte. Já os totais e o gasto por categoria são só do mês, e o cartão conta no mês em que a fatura vence.
 

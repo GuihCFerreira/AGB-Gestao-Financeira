@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from "@/app/_components/ui/select";
 import { Switch } from "@/app/_components/ui/switch";
-import { TRANSACTION_CATEGORY_OPTIONS } from "@/app/_constants/transactions";
+import { EXPENSE_CATEGORY_OPTIONS } from "@/app/_constants/transactions";
 import {
   type CreditCard,
   getToday,
@@ -259,7 +259,7 @@ const PurchaseForm = ({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {TRANSACTION_CATEGORY_OPTIONS.map((option) => (
+                    {EXPENSE_CATEGORY_OPTIONS.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
