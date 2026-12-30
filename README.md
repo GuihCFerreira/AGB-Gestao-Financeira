@@ -71,16 +71,20 @@ As duas aplicações conferem as variáveis ao iniciar e não sobem se faltar al
 
 Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 
-| Método | Rota                  | O que faz                                     |
-| ------ | --------------------- | --------------------------------------------- |
-| GET    | `/health`             | Informa se a API está no ar                   |
-| GET    | `/transactions`       | Lista as transações                           |
-| POST   | `/transactions`       | Cria uma transação                            |
-| PUT    | `/transactions/:id`   | Atualiza uma transação                        |
-| DELETE | `/transactions/:id`   | Exclui uma transação                          |
-| GET    | `/dashboard?month=MM` | Resumo do mês, no ano corrente                |
-| POST   | `/ai-reports`         | Gera o relatório de IA do mês (até 5 por dia) |
-| POST   | `/webhooks/clerk`     | Recebe o evento `user.deleted` do Clerk       |
+| Método | Rota                            | O que faz                                     |
+| ------ | ------------------------------- | --------------------------------------------- |
+| GET    | `/health`                       | Informa se a API está no ar                   |
+| GET    | `/transactions`                 | Lista as transações                           |
+| POST   | `/transactions`                 | Cria uma transação                            |
+| PUT    | `/transactions/:id`             | Atualiza uma transação                        |
+| DELETE | `/transactions/:id`             | Exclui uma transação                          |
+| GET    | `/dashboard?year=AAAA&month=MM` | Resumo do mês                                 |
+| POST   | `/ai-reports`                   | Gera o relatório de IA do mês (até 5 por dia) |
+| POST   | `/webhooks/clerk`               | Recebe o evento `user.deleted` do Clerk       |
+
+## Lançamentos previstos
+
+Uma transação com data de amanhã em diante é prevista. Quando a data chega, ela passa a realizada sozinha, porque a situação é calculada pela data e não fica gravada no banco. O dashboard soma o mês inteiro e informa quanto desse total é previsto.
 
 ## Scripts
 

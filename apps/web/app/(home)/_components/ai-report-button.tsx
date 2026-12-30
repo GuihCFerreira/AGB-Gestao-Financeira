@@ -13,23 +13,24 @@ import {
 } from "@/app/_components/ui/dialog";
 import { BotIcon, Loader2Icon } from "lucide-react";
 import { generateAiReport } from "@/app/_actions/ai-report";
+import type { Period } from "@finance-ai/shared";
 import { useState } from "react";
 import { ScrollArea } from "@/app/_components/ui/scroll-area";
 import Markdown from "react-markdown";
 import { toast } from "sonner";
 
 interface AiReportButtonProps {
-  month: string;
+  period: Period;
 }
 
-const AiReportButton = ({ month }: AiReportButtonProps) => {
+const AiReportButton = ({ period }: AiReportButtonProps) => {
   const [report, setReport] = useState<string | null>(null);
   const [reportIsLoading, setReportIsLoading] = useState(false);
 
   const handleGenerateReportClick = async () => {
     try {
       setReportIsLoading(true);
-      const result = await generateAiReport(month);
+      const result = await generateAiReport(period);
       if ("error" in result) {
         toast.error(result.error);
         return;

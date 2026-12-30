@@ -8,38 +8,47 @@ export const APP_TIME_ZONE = "America/Sao_Paulo";
 const APP_UTC_OFFSET = "-03:00";
 
 export const monthSchema = z.string().regex(/^(0[1-9]|1[0-2])$/);
-export const monthQuerySchema = z.object({ month: monthSchema });
+export const yearSchema = z.string().regex(/^(19|20)\d{2}$/);
+export const periodSchema = z.object({ year: yearSchema, month: monthSchema });
+/** Mês de um ano, como `{ year: "2026", month: "02" }`. */
+export type Period = z.infer<typeof periodSchema>;
 
-const getCurrentYearAndMonth = (now: Date) => {
-  const [year, month] = new Intl.DateTimeFormat("en-CA", {
+/** Data de hoje no fuso do app, como `AAAA-MM-DD`. */
+const getToday = (now: Date) =>
+  new Intl.DateTimeFormat("en-CA", {
     timeZone: APP_TIME_ZONE,
     year: "numeric",
     month: "2-digit",
-  })
-    .format(now)
-    .split("-");
-  return { year: Number(year), month: month! };
+    day: "2-digit",
+  }).format(now);
+
+const startOfDay = (date: string) =>
+  new Date(`${date}T00:00:00${APP_UTC_OFFSET}`);
+
+export const getCurrentPeriod = (now = new Date()): Period => {
+  const [year, month] = getToday(now).split("-");
+  return { year: year!, month: month! };
 };
 
-export const getCurrentMonth = (now = new Date()) =>
-  getCurrentYearAndMonth(now).month;
-
-/** Intervalo [gte, lt) do mês informado, no ano corrente. */
-export const getMonthDateRange = (month: string, now = new Date()) => {
-  const { year } = getCurrentYearAndMonth(now);
-  const startOf = (year: number, month: number) =>
-    new Date(
-      `${year}-${String(month).padStart(2, "0")}-01T00:00:00${APP_UTC_OFFSET}`,
-    );
-  const monthNumber = Number(month);
+/** Intervalo [gte, lt) do mês informado. */
+export const getMonthDateRange = ({ year, month }: Period) => {
+  const nextMonth =
+    month === "12"
+      ? `${Number(year) + 1}-01`
+      : `${year}-${String(Number(month) + 1).padStart(2, "0")}`;
   return {
-    gte: startOf(year, monthNumber),
-    lt:
-      monthNumber === 12
-        ? startOf(year + 1, 1)
-        : startOf(year, monthNumber + 1),
+    gte: startOfDay(`${year}-${month}-01`),
+    lt: startOfDay(`${nextMonth}-01`),
   };
 };
+
+/** A partir deste instante, um lançamento é previsto em vez de realizado. */
+export const getPlannedStart = (now = new Date()) =>
+  new Date(startOfDay(getToday(now)).getTime() + 24 * 60 * 60 * 1000);
+
+/** Lançamentos de amanhã em diante são previstos; os de hoje, realizados. */
+export const isPlannedDate = (date: Date, now = new Date()) =>
+  date >= getPlannedStart(now);
 
 export const formatDate = (
   date: Date | string,

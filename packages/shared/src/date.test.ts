@@ -1,33 +1,43 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDate,
-  getCurrentMonth,
+  getCurrentPeriod,
   getMonthDateRange,
+  isPlannedDate,
   monthSchema,
+  yearSchema,
 } from "./date";
 
 describe("getMonthDateRange", () => {
   it("usa a virada do mês no fuso de São Paulo", () => {
-    const range = getMonthDateRange("02", new Date("2026-06-15T12:00:00Z"));
+    const range = getMonthDateRange({ year: "2026", month: "02" });
     expect(range.gte.toISOString()).toBe("2026-02-01T03:00:00.000Z");
     expect(range.lt.toISOString()).toBe("2026-03-01T03:00:00.000Z");
   });
 
   it("vira o ano em dezembro", () => {
-    const range = getMonthDateRange("12", new Date("2026-06-15T12:00:00Z"));
+    const range = getMonthDateRange({ year: "2026", month: "12" });
     expect(range.gte.toISOString()).toBe("2026-12-01T03:00:00.000Z");
     expect(range.lt.toISOString()).toBe("2027-01-01T03:00:00.000Z");
   });
+});
 
-  it("continua no ano anterior enquanto não vira em São Paulo", () => {
-    const range = getMonthDateRange("12", new Date("2027-01-01T01:00:00Z"));
-    expect(range.gte.toISOString()).toBe("2026-12-01T03:00:00.000Z");
+it("getCurrentPeriod considera o fuso de São Paulo", () => {
+  expect(getCurrentPeriod(new Date("2027-01-01T01:00:00Z"))).toEqual({
+    year: "2026",
+    month: "12",
+  });
+  expect(getCurrentPeriod(new Date("2027-01-01T03:00:00Z"))).toEqual({
+    year: "2027",
+    month: "01",
   });
 });
 
-it("getCurrentMonth considera o fuso de São Paulo", () => {
-  expect(getCurrentMonth(new Date("2026-02-01T01:00:00Z"))).toBe("01");
-  expect(getCurrentMonth(new Date("2026-02-01T03:00:00Z"))).toBe("02");
+it("isPlannedDate só considera previsto a partir de amanhã em São Paulo", () => {
+  const now = new Date("2026-12-31T15:00:00Z");
+  expect(isPlannedDate(new Date("2026-12-31T03:00:00Z"), now)).toBe(false);
+  expect(isPlannedDate(new Date("2027-01-01T02:59:59Z"), now)).toBe(false);
+  expect(isPlannedDate(new Date("2027-01-01T03:00:00Z"), now)).toBe(true);
 });
 
 it("formatDate considera o fuso de São Paulo", () => {
@@ -37,3 +47,10 @@ it("formatDate considera o fuso de São Paulo", () => {
 it.each(["00", "13", "1", "", "ab"])("monthSchema rejeita %j", (month) => {
   expect(monthSchema.safeParse(month).success).toBe(false);
 });
+
+it.each(["", "26", "0000", "20266", "abcd"])(
+  "yearSchema rejeita %j",
+  (year) => {
+    expect(yearSchema.safeParse(year).success).toBe(false);
+  },
+);

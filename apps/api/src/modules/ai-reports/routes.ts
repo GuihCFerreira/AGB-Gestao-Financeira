@@ -1,7 +1,7 @@
 import {
   AI_REPORT_DAILY_LIMIT,
   type AiReport,
-  monthQuerySchema,
+  periodSchema,
 } from "@finance-ai/shared";
 import { subDays } from "date-fns";
 import type { FastifyPluginAsync } from "fastify";
@@ -15,7 +15,7 @@ export const aiReportRoutes: FastifyPluginAsync<AppContext> = async (
 ) => {
   app.post("/ai-reports", async (request): Promise<AiReport> => {
     const { userId } = request;
-    const { month } = monthQuerySchema.parse(request.body);
+    const period = periodSchema.parse(request.body);
 
     const reportsInLastDay = await db.aiReport.count({
       where: { userId, createdAt: { gte: subDays(new Date(), 1) } },
@@ -30,7 +30,7 @@ export const aiReportRoutes: FastifyPluginAsync<AppContext> = async (
     // Registra o uso antes de gerar e devolve a cota se a geração falhar.
     const reservation = await db.aiReport.create({ data: { userId } });
     try {
-      return { report: await createReport({ db, env, userId, month }) };
+      return { report: await createReport({ db, env, userId, period }) };
     } catch (error) {
       await db.aiReport.delete({ where: { id: reservation.id } });
       throw error;

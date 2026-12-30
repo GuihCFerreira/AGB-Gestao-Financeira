@@ -7,6 +7,7 @@ interface SummaryCardProps {
   icon: ReactNode;
   title: string;
   amount: number;
+  detail?: string;
   size?: "small" | "large";
 }
 
@@ -14,6 +15,7 @@ const SummaryCard = ({
   icon,
   title,
   amount,
+  detail,
   size = "small",
 }: SummaryCardProps) => {
   return (
@@ -29,11 +31,18 @@ const SummaryCard = ({
         </p>
       </CardHeader>
       <CardContent className="flex justify-between">
-        <p
-          className={`font-bold ${size === "small" ? "text-2xl" : "text-4xl"}`}
-        >
-          {formatCurrency(amount)}
-        </p>
+        <div className="space-y-1">
+          <p
+            className={`font-bold ${size === "small" ? "text-2xl" : "text-4xl"}`}
+          >
+            {formatCurrency(amount)}
+          </p>
+          {detail && (
+            <p className="text-muted-foreground text-sm font-normal">
+              {detail}
+            </p>
+          )}
+        </div>
 
         {size === "large" && <AddTransactionButton />}
       </CardContent>

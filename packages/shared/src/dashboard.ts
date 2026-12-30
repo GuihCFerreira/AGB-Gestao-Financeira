@@ -12,11 +12,17 @@ export interface TotalExpensePerCategory {
   percentageOfTotal: number;
 }
 
-export interface Dashboard {
+export interface DashboardTotals {
   balance: number;
   depositsTotal: number;
   investmentsTotal: number;
   expensesTotal: number;
+}
+
+/** Os totais somam o mês inteiro: o que já foi realizado e o que é previsto. */
+export interface Dashboard extends DashboardTotals {
+  /** Quanto dos totais vem de lançamentos previstos. */
+  planned: DashboardTotals;
   typesPercentage: TransactionPercentagePerType;
   totalExpensePerCategory: TotalExpensePerCategory[];
   lastTransactions: Transaction[];

@@ -1,5 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
-import { getCurrentMonth, monthSchema } from "@finance-ai/shared";
+import { getCurrentPeriod, periodSchema } from "@finance-ai/shared";
 import { redirect } from "next/navigation";
 import Navbar from "../_components/navbar";
 import { api } from "../_lib/api";
@@ -11,18 +11,20 @@ import TimeSelect from "./_components/time-select";
 import TransactionsPieChart from "./_components/transactions-pie-chart";
 
 interface HomeProps {
-  searchParams: Promise<{ month?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 const Home = async ({ searchParams }: HomeProps) => {
   const { userId } = await auth();
   if (!userId) redirect("/login");
 
-  const { month: monthParam = getCurrentMonth() } = await searchParams;
-  const { data: month } = monthSchema.safeParse(monthParam);
-  if (!month) redirect(`/?month=${getCurrentMonth()}`);
+  const { data: period } = periodSchema.safeParse({
+    ...getCurrentPeriod(),
+    ...(await searchParams),
+  });
+  if (!period) redirect("/");
 
-  const dashboard = await api.getDashboard(month);
+  const dashboard = await api.getDashboard(period);
 
   return (
     <>
@@ -31,8 +33,11 @@ const Home = async ({ searchParams }: HomeProps) => {
         <div className="flex justify-between">
           <h1 className="text-2xl font-bold">Dashboard</h1>
           <div className="flex items-center gap-3">
-            <AiReportButton key={month} month={month} />
-            <TimeSelect month={month} />
+            <AiReportButton
+              key={`${period.year}-${period.month}`}
+              period={period}
+            />
+            <TimeSelect period={period} />
           </div>
         </div>
         <div className="grid h-full grid-cols-[2fr,1fr] gap-6 overflow-hidden">

@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import type {
   AiReport,
   Dashboard,
+  Period,
   Transaction,
   TransactionForm,
 } from "@finance-ai/shared";
@@ -49,8 +50,11 @@ const request = async <T>(
 };
 
 export const api = {
-  getDashboard: (month: string) =>
-    request<Dashboard>("GET", `/dashboard?month=${encodeURIComponent(month)}`),
+  getDashboard: ({ year, month }: Period) =>
+    request<Dashboard>(
+      "GET",
+      `/dashboard?${new URLSearchParams({ year, month })}`,
+    ),
   getTransactions: () => request<Transaction[]>("GET", "/transactions"),
   createTransaction: (body: TransactionForm) =>
     request<Transaction>("POST", "/transactions", body),
@@ -58,6 +62,6 @@ export const api = {
     request<void>("PUT", `/transactions/${encodeURIComponent(id)}`, body),
   deleteTransaction: (id: string) =>
     request<void>("DELETE", `/transactions/${encodeURIComponent(id)}`),
-  createAiReport: (month: string) =>
-    request<AiReport>("POST", "/ai-reports", { month }),
+  createAiReport: (period: Period) =>
+    request<AiReport>("POST", "/ai-reports", period),
 };

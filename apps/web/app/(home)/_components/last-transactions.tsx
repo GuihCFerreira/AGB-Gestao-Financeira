@@ -1,3 +1,4 @@
+import PlannedBadge from "@/app/_components/planned-badge";
 import { Button } from "@/app/_components/ui/button";
 import { CardContent, CardHeader, CardTitle } from "@/app/_components/ui/card";
 import { ScrollArea } from "@/app/_components/ui/scroll-area";
@@ -57,7 +58,10 @@ const LastTransactions = ({ lastTransactions }: LastTransactionsProps) => {
               </div>
 
               <div>
-                <p className="text-sm font-bold">{transaction.name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-bold">{transaction.name}</p>
+                  {transaction.isPlanned && <PlannedBadge />}
+                </div>
                 <p className="text-muted-foreground text-sm">
                   {formatDate(transaction.date, "short")}
                 </p>

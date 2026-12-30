@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import {
+  isPlannedDate,
   TransactionCategory,
   type TransactionForm as TransactionFormValues,
   transactionFormSchema,
@@ -20,6 +21,7 @@ import { useForm } from "react-hook-form";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -197,6 +199,11 @@ const TransactionForm = ({
             <FormItem>
               <FormLabel>Data</FormLabel>
               <DatePicker value={field.value} onChange={field.onChange} />
+              {field.value && isPlannedDate(field.value) && (
+                <FormDescription>
+                  Data futura: será lançada como prevista.
+                </FormDescription>
+              )}
               <FormMessage />
             </FormItem>
           )}

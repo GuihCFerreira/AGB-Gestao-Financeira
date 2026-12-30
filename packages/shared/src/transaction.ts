@@ -74,6 +74,8 @@ export interface Transaction {
   category: TransactionCategory;
   paymentMethod: TransactionPaymentMethod;
   date: string;
+  /** Se a data ainda não chegou. Vira `false` sozinho quando ela chega. */
+  isPlanned: boolean;
   createdAt: string;
   updatedAt: string;
 }
