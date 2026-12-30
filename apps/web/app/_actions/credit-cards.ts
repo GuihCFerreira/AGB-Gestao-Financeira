@@ -4,11 +4,14 @@ import {
   type CreditCardForm,
   creditCardFormSchema,
   creditCardIdSchema,
+  type InvoicePaymentForm,
+  invoicePaymentFormSchema,
   type PurchaseForm,
   purchaseFormSchema,
   purchaseIdSchema,
   PurchaseScope,
   purchaseScopeSchema,
+  referenceMonthSchema,
   type UpdatePurchase,
   updatePurchaseSchema,
 } from "@finance-ai/shared";
@@ -35,6 +38,22 @@ export const updateCreditCard = async (id: string, params: CreditCardForm) => {
     api.updateCreditCard(
       creditCardIdSchema.parse(id),
       creditCardFormSchema.parse(params),
+    ),
+  );
+  revalidateCreditCards();
+  return result;
+};
+
+export const payInvoice = async (
+  creditCardId: string,
+  month: string,
+  params: InvoicePaymentForm,
+) => {
+  const result = await returnConflict(() =>
+    api.payInvoice(
+      creditCardIdSchema.parse(creditCardId),
+      referenceMonthSchema.parse(month),
+      invoicePaymentFormSchema.parse(params),
     ),
   );
   revalidateCreditCards();

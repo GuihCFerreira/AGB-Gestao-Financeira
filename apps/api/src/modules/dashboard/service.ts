@@ -1,49 +1,157 @@
 import {
   type Dashboard,
+  type DashboardEntry,
+  DashboardEntryStatus,
   type DashboardTotals,
+  getDueDate,
   getMonthDateRange,
-  getPlannedStart,
   type Period,
+  startOfDay,
+  toReferenceMonth,
   TransactionCategory,
+  TransactionPaymentMethod,
   TransactionType,
 } from "@finance-ai/shared";
-import { Prisma, type PrismaClient } from "@prisma/client";
-import { getForecast } from "../subscriptions/service";
-import { serializeTransaction } from "../transactions/serialize";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import { sumAmounts, ZERO } from "../../lib/amounts";
+import { getForecastUntil } from "../subscriptions/service";
 
 const LAST_TRANSACTIONS_LIMIT = 15;
+
+type Forecast = Awaited<ReturnType<typeof getForecastUntil>>;
 
 const getPercentage = (value: number, total: number) =>
   total > 0 ? Math.round((value / total) * 100) : 0;
 
-const sumAmounts = (items: { amount: Prisma.Decimal }[]) =>
-  items.reduce((sum, { amount }) => sum.add(amount), new Prisma.Decimal(0));
-
-const getTotals = async (
-  db: PrismaClient,
-  where: Prisma.TransactionWhereInput,
-  forecastExpenses: Prisma.Decimal,
-): Promise<DashboardTotals> => {
-  const totalsPerType = await db.transaction.groupBy({
-    by: ["type"],
-    where,
-    _sum: { amount: true },
-  });
+const getTotals = (
+  items: { type: TransactionType; amount: Prisma.Decimal }[],
+): DashboardTotals => {
   const getTotalByType = (type: TransactionType) =>
-    Number(
-      totalsPerType.find((total) => total.type === type)?._sum.amount ?? 0,
-    );
-  const depositsTotal = getTotalByType(TransactionType.DEPOSIT);
-  const investmentsTotal = getTotalByType(TransactionType.INVESTMENT);
-  const expensesTotal = forecastExpenses
-    .add(getTotalByType(TransactionType.EXPENSE))
-    .toNumber();
+    sumAmounts(items.filter((item) => item.type === type)).toNumber();
   return {
-    balance: depositsTotal - investmentsTotal - expensesTotal,
-    depositsTotal,
-    investmentsTotal,
-    expensesTotal,
+    depositsTotal: getTotalByType(TransactionType.DEPOSIT),
+    investmentsTotal: getTotalByType(TransactionType.INVESTMENT),
+    expensesTotal: getTotalByType(TransactionType.EXPENSE),
   };
+};
+
+/**
+ * Saldos no fim do mês exibido. Somam desde o início, e por isso a sobra ou a
+ * falta de um mês passa para o seguinte.
+ */
+const getBalances = async (
+  db: PrismaClient,
+  userId: string,
+  period: Period,
+  forecast: Forecast,
+) => {
+  const month = toReferenceMonth(period);
+  // As datas são textos AAAA-MM-DD: nenhuma do mês passa do dia 31.
+  const lastDay = `${month}-31`;
+
+  /** Receitas menos despesas e investimentos, fora do cartão. */
+  const getNetAmount = async (where: Prisma.TransactionWhereInput) => {
+    const totals = await db.transaction.groupBy({
+      by: ["type"],
+      where: { ...where, userId, creditCardId: null },
+      _sum: { amount: true },
+    });
+    return totals.reduce((sum, { type, _sum }) => {
+      const amount = _sum.amount ?? ZERO;
+      return type === TransactionType.DEPOSIT
+        ? sum.add(amount)
+        : sum.sub(amount);
+    }, ZERO);
+  };
+  const getPaidTotal = async (where: Prisma.InvoicePaymentWhereInput) => {
+    const { _sum } = await db.invoicePayment.aggregate({
+      where: { ...where, userId, date: { lte: lastDay } },
+      _sum: { amount: true },
+    });
+    return _sum.amount ?? ZERO;
+  };
+
+  const [settled, pending, payments, dueInvoices, dueInvoicesPayments] =
+    await Promise.all([
+      getNetAmount({ settledOn: { lte: lastDay } }),
+      getNetAmount({
+        date: { lt: getMonthDateRange(period).lt },
+        OR: [{ settledOn: null }, { settledOn: { gt: lastDay } }],
+      }),
+      // Uma fatura pode ser paga antes do mês em que vence.
+      getPaidTotal({}),
+      db.transaction.aggregate({
+        where: {
+          userId,
+          creditCardId: { not: null },
+          invoiceMonth: { lte: month },
+        },
+        _sum: { amount: true },
+      }),
+      getPaidTotal({ invoiceMonth: { lte: month } }),
+    ]);
+
+  const real = settled.sub(payments);
+  const openInvoices = (dueInvoices._sum.amount ?? ZERO).sub(
+    dueInvoicesPayments,
+  );
+  return {
+    realBalance: real.toNumber(),
+    expectedBalance: real
+      .add(pending)
+      .sub(openInvoices)
+      .sub(sumAmounts(forecast))
+      .toNumber(),
+  };
+};
+
+/** Um item por pagamento e um único com o que falta pagar de cada fatura. */
+const getInvoiceEntries = async (
+  db: PrismaClient,
+  userId: string,
+  month: string,
+  expenses: { creditCardId: string | null; amount: Prisma.Decimal }[],
+) => {
+  const cards = await db.creditCard.findMany({
+    where: { userId },
+    include: {
+      payments: {
+        where: { invoiceMonth: month },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+  return cards.flatMap((card) => {
+    const base = {
+      name: `Fatura ${card.name}`,
+      type: TransactionType.EXPENSE,
+      paymentMethod: TransactionPaymentMethod.CREDIT_CARD,
+      invoice: { creditCardId: card.id, month },
+    };
+    const open = sumAmounts(
+      expenses.filter(({ creditCardId }) => creditCardId === card.id),
+    ).sub(sumAmounts(card.payments));
+    return [
+      ...card.payments.map(({ id, amount, date }) => ({
+        ...base,
+        id,
+        amount,
+        date: startOfDay(date),
+        status: DashboardEntryStatus.SETTLED,
+      })),
+      ...(open.gt(0)
+        ? [
+            {
+              ...base,
+              id: `${card.id}-${month}`,
+              amount: open,
+              date: getDueDate(month, card),
+              status: DashboardEntryStatus.PENDING,
+            },
+          ]
+        : []),
+    ];
+  });
 };
 
 export const getDashboard = async (
@@ -51,65 +159,92 @@ export const getDashboard = async (
   userId: string,
   period: Period,
 ): Promise<Dashboard> => {
-  const where = { userId, date: getMonthDateRange(period) };
-  const forecast = await getForecast(db, userId, period);
-  const forecastExpenses = sumAmounts(forecast);
-  const [totals, planned, savedExpensesPerCategory, savedTransactions] =
-    await Promise.all([
-      getTotals(db, where, forecastExpenses),
-      getTotals(
-        db,
-        { ...where, AND: { date: { gte: getPlannedStart() } } },
-        forecastExpenses,
-      ),
-      db.transaction.groupBy({
-        by: ["category"],
-        where: { ...where, type: TransactionType.EXPENSE },
-        _sum: { amount: true },
-      }),
-      db.transaction.findMany({
-        where,
-        orderBy: { date: "desc" },
-        take: LAST_TRANSACTIONS_LIMIT,
-      }),
-    ]);
+  const month = toReferenceMonth(period);
+  const [forecast, transactions, savedInvoiceItems] = await Promise.all([
+    getForecastUntil(db, userId, month),
+    db.transaction.findMany({
+      where: { userId, creditCardId: null, date: getMonthDateRange(period) },
+      orderBy: { date: "desc" },
+    }),
+    db.transaction.findMany({
+      where: { userId, creditCardId: { not: null }, invoiceMonth: month },
+    }),
+  ]);
+  const monthForecast = forecast.filter((item) => item.month === month);
+  const otherForecast = monthForecast.filter((item) => !item.creditCardId);
+  const invoiceItems = [
+    ...savedInvoiceItems,
+    ...monthForecast.filter((item) => item.creditCardId),
+  ];
+  const [balances, invoiceEntries] = await Promise.all([
+    getBalances(db, userId, period, forecast),
+    getInvoiceEntries(db, userId, month, invoiceItems),
+  ]);
 
-  const expensesPerCategory = Object.values(TransactionCategory)
-    .map((category) => ({
-      category,
-      totalAmount: sumAmounts(
-        forecast.filter((item) => item.category === category),
-      )
-        .add(
-          savedExpensesPerCategory.find((item) => item.category === category)
-            ?._sum.amount ?? 0,
-        )
-        .toNumber(),
-    }))
-    .filter(({ totalAmount }) => totalAmount > 0)
-    .sort((a, b) => b.totalAmount - a.totalAmount);
-  const lastTransactions = [...savedTransactions, ...forecast]
+  // O gasto sai das despesas da fatura. Os pagamentos só mudam o pendente.
+  const items = [...transactions, ...otherForecast, ...invoiceItems];
+  const totals = getTotals(items);
+  const pending = getTotals([
+    ...transactions.filter(({ settledOn }) => !settledOn),
+    ...otherForecast,
+    ...invoiceEntries.filter(
+      ({ status }) => status === DashboardEntryStatus.PENDING,
+    ),
+  ]);
+
+  const entries = [
+    ...transactions.slice(0, LAST_TRANSACTIONS_LIMIT).map((transaction) => ({
+      ...transaction,
+      status: transaction.settledOn
+        ? DashboardEntryStatus.SETTLED
+        : DashboardEntryStatus.PENDING,
+      invoice: null,
+    })),
+    ...otherForecast.map((item) => ({
+      ...item,
+      status: DashboardEntryStatus.FORECAST,
+      invoice: null,
+    })),
+    ...invoiceEntries,
+  ]
     .sort((a, b) => b.date.getTime() - a.date.getTime())
-    .slice(0, LAST_TRANSACTIONS_LIMIT);
+    .map((entry): DashboardEntry => ({
+      id: entry.id,
+      name: entry.name,
+      type: entry.type,
+      amount: entry.amount.toNumber(),
+      paymentMethod: entry.paymentMethod,
+      date: entry.date.toISOString(),
+      status: entry.status,
+      invoice: entry.invoice,
+    }));
 
   const { depositsTotal, investmentsTotal, expensesTotal } = totals;
-  const transactionsTotal = depositsTotal + investmentsTotal + expensesTotal;
+  const allTypesTotal = depositsTotal + investmentsTotal + expensesTotal;
+  const expenses = items.filter(({ type }) => type === TransactionType.EXPENSE);
 
   return {
     ...totals,
-    planned,
+    ...balances,
+    pending,
     typesPercentage: {
-      DEPOSIT: getPercentage(depositsTotal, transactionsTotal),
-      EXPENSE: getPercentage(expensesTotal, transactionsTotal),
-      INVESTMENT: getPercentage(investmentsTotal, transactionsTotal),
+      DEPOSIT: getPercentage(depositsTotal, allTypesTotal),
+      EXPENSE: getPercentage(expensesTotal, allTypesTotal),
+      INVESTMENT: getPercentage(investmentsTotal, allTypesTotal),
     },
-    totalExpensePerCategory: expensesPerCategory.map(
-      ({ category, totalAmount }) => ({
-        category,
-        totalAmount,
-        percentageOfTotal: getPercentage(totalAmount, expensesTotal),
-      }),
-    ),
-    lastTransactions: lastTransactions.map(serializeTransaction),
+    totalExpensePerCategory: Object.values(TransactionCategory)
+      .map((category) => {
+        const totalAmount = sumAmounts(
+          expenses.filter((item) => item.category === category),
+        ).toNumber();
+        return {
+          category,
+          totalAmount,
+          percentageOfTotal: getPercentage(totalAmount, expensesTotal),
+        };
+      })
+      .filter(({ totalAmount }) => totalAmount > 0)
+      .sort((a, b) => b.totalAmount - a.totalAmount),
+    entries,
   };
 };

@@ -3,10 +3,9 @@ import {
   AI_REPORT_DAILY_LIMIT,
   type Dashboard,
   getCurrentPeriod,
-  getPlannedStart,
   type Transaction,
 } from "@finance-ai/shared";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   asUser,
   createTestApp,
@@ -27,6 +26,7 @@ const body = {
   category: "FOOD",
   paymentMethod: "PIX",
   date: new Date().toISOString(),
+  isSettled: false,
 };
 
 const create = async (overrides: object = {}, headers = alice) => {
@@ -76,9 +76,12 @@ describe("transações", () => {
     const responses = await Promise.all([
       app.inject({ method: "PUT", url, headers: bob, payload: body }),
       app.inject({ method: "DELETE", url, headers: bob }),
+      app.inject({ method: "POST", url: `${url}/settle`, headers: bob }),
     ]);
-    expect(responses.map(({ statusCode }) => statusCode)).toEqual([404, 404]);
-    expect(await list()).toHaveLength(1);
+    expect(responses.map(({ statusCode }) => statusCode)).toEqual([
+      404, 404, 404,
+    ]);
+    expect(await list()).toMatchObject([{ isSettled: false }]);
   });
 
   it("não aceita userId no corpo", async () => {
@@ -86,12 +89,22 @@ describe("transações", () => {
     expect(await list(bob)).toEqual([]);
   });
 
-  it("marca como previsto só o que é de amanhã em diante", async () => {
-    const plannedStart = getPlannedStart().getTime();
-    const today = new Date(plannedStart - 1).toISOString();
-    const tomorrow = new Date(plannedStart).toISOString();
-    expect((await create({ date: today })).isPlanned).toBe(false);
-    expect((await create({ date: tomorrow })).isPlanned).toBe(true);
+  it("marca como paga e não desfaz ao editar", async () => {
+    const { id, isSettled } = await create();
+    expect(isSettled).toBe(false);
+    const response = await app.inject({
+      method: "POST",
+      url: `/transactions/${id}/settle`,
+      headers: alice,
+    });
+    expect(response.statusCode).toBe(204);
+    await app.inject({
+      method: "PUT",
+      url: `/transactions/${id}`,
+      headers: alice,
+      payload: body,
+    });
+    expect(await list()).toMatchObject([{ id, isSettled: true }]);
   });
 
   it("não tem limite mensal", async () => {
@@ -107,6 +120,7 @@ describe("transações", () => {
     { type: "X" },
     { date: "ontem" },
     { date: null },
+    { isSettled: "sim" },
   ])("rejeita %j", async (overrides) => {
     const response = await app.inject({
       method: "POST",
@@ -133,7 +147,9 @@ describe("dashboard", () => {
     const response = await getDashboard(period);
     const dashboard = response.json<Dashboard>();
     expect(dashboard).toMatchObject({
-      balance: 500,
+      // A despesa de 2020 continua em aberto, e por isso passa para este mês.
+      realBalance: 0,
+      expectedBalance: -499,
       depositsTotal: 1000,
       expensesTotal: 200,
       investmentsTotal: 300,
@@ -143,7 +159,7 @@ describe("dashboard", () => {
         { category: "HEALTH", totalAmount: 50, percentageOfTotal: 25 },
       ],
     });
-    expect(dashboard.lastTransactions).toHaveLength(4);
+    expect(dashboard.entries).toHaveLength(4);
   });
 
   it("separa o mesmo mês de anos diferentes", async () => {
@@ -153,42 +169,8 @@ describe("dashboard", () => {
     const response = await getDashboard({ year: "2020", month: "01" });
     expect(response.json<Dashboard>()).toMatchObject({
       expensesTotal: 10,
-      planned: { expensesTotal: 0 },
+      expectedBalance: -10,
     });
-  });
-
-  it("informa quanto do mês é previsto", async () => {
-    // O relógio fica no meio do mês para haver realizados e previstos nele.
-    vi.useFakeTimers({
-      toFake: ["Date"],
-      now: new Date("2026-06-15T12:00:00Z"),
-    });
-    try {
-      const headers = asUser("user_alice");
-      const today = "2026-06-15T12:00:00.000Z";
-      const future = "2026-06-20T12:00:00.000Z";
-      await create({ type: "DEPOSIT", amount: 1000, date: today }, headers);
-      await create({ amount: 100, date: today }, headers);
-      await create({ amount: 250, date: future }, headers);
-
-      const response = await app.inject({
-        url: "/dashboard?year=2026&month=06",
-        headers,
-      });
-      expect(response.json<Dashboard>()).toMatchObject({
-        balance: 650,
-        depositsTotal: 1000,
-        expensesTotal: 350,
-        planned: { balance: -250, depositsTotal: 0, expensesTotal: 250 },
-        lastTransactions: [
-          { amount: 250, isPlanned: true },
-          { isPlanned: false },
-          { isPlanned: false },
-        ],
-      });
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it.each([

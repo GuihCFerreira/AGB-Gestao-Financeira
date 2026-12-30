@@ -10,6 +10,7 @@ import { api } from "@/app/_lib/api";
 
 const revalidateTransactions = () => {
   revalidatePath("/transactions");
+  revalidatePath("/subscriptions");
   revalidatePath("/");
 };
 
@@ -23,6 +24,11 @@ export const upsertTransaction = async (
   } else {
     await api.createTransaction(data);
   }
+  revalidateTransactions();
+};
+
+export const settleTransaction = async (transactionId: string) => {
+  await api.settleTransaction(transactionIdSchema.parse(transactionId));
   revalidateTransactions();
 };
 

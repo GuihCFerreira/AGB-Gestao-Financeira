@@ -1,6 +1,6 @@
 import type {
-  Transaction,
   TransactionCategory,
+  TransactionPaymentMethod,
   TransactionType,
 } from "./transaction";
 
@@ -13,17 +13,47 @@ export interface TotalExpensePerCategory {
 }
 
 export interface DashboardTotals {
-  balance: number;
   depositsTotal: number;
   investmentsTotal: number;
   expensesTotal: number;
 }
 
-/** Os totais somam o mês inteiro: o que já foi realizado e o que é previsto. */
+export const DashboardEntryStatus = {
+  /** Paga ou recebida. */
+  SETTLED: "SETTLED",
+  /** Em aberto ou a receber. */
+  PENDING: "PENDING",
+  /** Previsão de uma assinatura, ainda sem lançamento gravado. */
+  FORECAST: "FORECAST",
+} as const;
+export type DashboardEntryStatus =
+  (typeof DashboardEntryStatus)[keyof typeof DashboardEntryStatus];
+
+/** Item da lista da home. As compras do cartão entram pela fatura. */
+export interface DashboardEntry {
+  id: string;
+  name: string;
+  type: TransactionType;
+  amount: number;
+  paymentMethod: TransactionPaymentMethod;
+  date: string;
+  status: DashboardEntryStatus;
+  /** Preenchido nos pagamentos e no valor em aberto de uma fatura. */
+  invoice: { creditCardId: string; month: string } | null;
+}
+
+/**
+ * Os totais somam o mês inteiro, pago ou não. O cartão conta no mês do
+ * vencimento da fatura, pelas despesas dela, e nunca pelos pagamentos.
+ */
 export interface Dashboard extends DashboardTotals {
-  /** Quanto dos totais vem de lançamentos previstos. */
-  planned: DashboardTotals;
+  /** Quanto dos totais ainda não foi pago ou recebido. */
+  pending: DashboardTotals;
+  /** O que já foi recebido menos o que já foi pago, desde o início. */
+  realBalance: number;
+  /** Saldo real com tudo o que está pendente até o fim do mês exibido. */
+  expectedBalance: number;
   typesPercentage: TransactionPercentagePerType;
   totalExpensePerCategory: TotalExpensePerCategory[];
-  lastTransactions: Transaction[];
+  entries: DashboardEntry[];
 }

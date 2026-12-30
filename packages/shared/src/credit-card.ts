@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  dateStringSchema,
   getChargeDate,
   getCurrentPeriod,
   getNextReferenceMonth,
@@ -8,7 +9,8 @@ import {
   startOfDay,
   toReferenceMonth,
 } from "./date";
-import type { TransactionCategory } from "./transaction";
+import { toCents } from "./money";
+import { type TransactionCategory, transactionFormSchema } from "./transaction";
 
 export const daySchema = z
   .number({ error: "O dia é obrigatório." })
@@ -167,12 +169,32 @@ export interface InvoicePurchase {
   installment: number;
   installments: number;
   totalAmount: number;
-  /** Se há parcelas em faturas fechadas, que não mudam mais. */
+  /** Se há parcelas em faturas travadas (fechadas ou totalmente pagas). */
   hasLocked: boolean;
-  /** Se há parcelas na fatura aberta ou em futuras. */
+  /** Se há parcelas em faturas que não estão travadas. */
   hasEditable: boolean;
   /** Se há parcelas depois da fatura aberta. */
   hasNext: boolean;
+}
+
+/** Pagamento total ou parcial de uma fatura. */
+export const invoicePaymentFormSchema = z.object({
+  amount: transactionFormSchema.shape.amount.refine(
+    (amount) => toCents(amount) > 0,
+    { error: "O valor deve ser positivo." },
+  ),
+  /** `AAAA-MM-DD` */
+  date: dateStringSchema.refine((date) => date <= getToday(), {
+    error: "A data não pode ser futura.",
+  }),
+});
+export type InvoicePaymentForm = z.infer<typeof invoicePaymentFormSchema>;
+
+export interface InvoicePayment {
+  id: string;
+  amount: number;
+  /** `AAAA-MM-DD` */
+  date: string;
 }
 
 /** Fatura como a API devolve em JSON. */
@@ -182,5 +204,9 @@ export interface Invoice {
   closingDate: string;
   dueDate: string;
   total: number;
+  paidTotal: number;
+  /** O que falta pagar, sem contar as previsões. */
+  openTotal: number;
+  payments: InvoicePayment[];
   items: InvoiceItem[];
 }

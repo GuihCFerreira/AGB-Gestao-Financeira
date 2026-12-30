@@ -5,7 +5,6 @@ import {
   getCurrentPeriod,
   getMonthDateRange,
   getNextReferenceMonth,
-  isPlannedDate,
   monthSchema,
   yearSchema,
 } from "./date";
@@ -33,13 +32,6 @@ it("getCurrentPeriod considera o fuso de São Paulo", () => {
     year: "2027",
     month: "01",
   });
-});
-
-it("isPlannedDate só considera previsto a partir de amanhã em São Paulo", () => {
-  const now = new Date("2026-12-31T15:00:00Z");
-  expect(isPlannedDate(new Date("2026-12-31T03:00:00Z"), now)).toBe(false);
-  expect(isPlannedDate(new Date("2027-01-01T02:59:59Z"), now)).toBe(false);
-  expect(isPlannedDate(new Date("2027-01-01T03:00:00Z"), now)).toBe(true);
 });
 
 it("getNextReferenceMonth vira o ano em dezembro", () => {

@@ -15,7 +15,11 @@ import {
 } from "@finance-ai/shared";
 import type { CreditCard, Prisma, PrismaClient } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
-import { getCreditCard } from "../credit-cards/service";
+import {
+  assertInvoicesCoverPayments,
+  getCreditCard,
+  getInvoiceLock,
+} from "../credit-cards/invoices";
 
 /** Parcelas de uma compra, cada uma em uma fatura consecutiva. */
 const buildInstallments = (
@@ -78,8 +82,9 @@ const getPurchase = async (
   if (!purchase) throw new HttpError(404, "Compra não encontrada");
 
   const openMonth = getOpenInvoiceMonth(purchase.creditCard);
+  const isInvoiceLocked = await getInvoiceLock(tx, purchase.creditCard);
   const isLocked = (installment: (typeof purchase.transactions)[number]) =>
-    installment.isLocked || installment.invoiceMonth! < openMonth;
+    isInvoiceLocked(installment.invoiceMonth!);
   const isAffected = (installment: (typeof purchase.transactions)[number]) =>
     !isLocked(installment) &&
     (scope === PurchaseScope.ALL || installment.invoiceMonth! > openMonth);
@@ -89,7 +94,7 @@ const getPurchase = async (
     throw new HttpError(
       409,
       scope === PurchaseScope.ALL
-        ? "Todas as parcelas estão em faturas fechadas e não podem mudar."
+        ? "Todas as parcelas estão em faturas fechadas ou pagas e não podem mudar."
         : "Não há parcelas depois da fatura aberta.",
     );
   }
@@ -149,7 +154,7 @@ export const updatePurchase = (
       if (hasLocked || scope !== PurchaseScope.ALL) {
         throw new HttpError(
           409,
-          "A data, o cartão e o número de parcelas só mudam na compra toda, sem parcelas em faturas fechadas.",
+          "A data, o cartão e o número de parcelas só mudam na compra toda, sem parcelas em faturas fechadas ou pagas.",
         );
       }
       const card = await getCreditCard(tx, userId, data.creditCardId);
@@ -165,6 +170,7 @@ export const updatePurchase = (
       await tx.transaction.createMany({
         data: buildInstallments(data, card, id),
       });
+      await assertInvoicesCoverPayments(tx, [purchase.creditCardId, card.id]);
       return;
     }
 
@@ -179,6 +185,7 @@ export const updatePurchase = (
         },
       });
     }
+    await assertInvoicesCoverPayments(tx, [purchase.creditCardId]);
   });
 
 export const deletePurchase = (
@@ -188,7 +195,7 @@ export const deletePurchase = (
   scope: PurchaseScope,
 ) =>
   db.$transaction(async (tx) => {
-    const { affected, kept, hasLocked } = await getPurchase(
+    const { purchase, affected, kept, hasLocked } = await getPurchase(
       tx,
       userId,
       id,
@@ -207,4 +214,5 @@ export const deletePurchase = (
         data: { installments: kept.length },
       });
     }
+    await assertInvoicesCoverPayments(tx, [purchase.creditCardId]);
   });

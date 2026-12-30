@@ -68,7 +68,7 @@ const getEntries = async () =>
 const lockCurrentEntry = () =>
   db.transaction.updateMany({
     where: { referenceMonth: "2026-06" },
-    data: { isLocked: true },
+    data: { settledOn: "2026-06-10" },
   });
 
 beforeEach(async () => {
@@ -165,18 +165,20 @@ describe("geração mensal", () => {
     const response = await request("GET", "/dashboard?year=2026&month=08");
     const dashboard = response.json<Dashboard>();
     expect(dashboard).toMatchObject({
-      balance: -200,
+      // Duas de maio, sem pagar, e as previsões de junho, julho e agosto.
+      realBalance: 0,
+      expectedBalance: -800,
       expensesTotal: 200,
-      planned: { balance: -200, expensesTotal: 200 },
+      pending: { expensesTotal: 200 },
       totalExpensePerCategory: [
         { category: "EDUCATION", totalAmount: 110, percentageOfTotal: 55 },
         { category: "HEALTH", totalAmount: 90, percentageOfTotal: 45 },
       ],
     });
-    expect(dashboard.lastTransactions).toHaveLength(2);
-    expect(dashboard.lastTransactions.every((item) => item.isPlanned)).toBe(
-      true,
-    );
+    expect(dashboard.entries.map(({ status }) => status)).toEqual([
+      "FORECAST",
+      "FORECAST",
+    ]);
     expect(await getEntries()).toHaveLength(2);
   });
 
@@ -185,7 +187,8 @@ describe("geração mensal", () => {
     const response = await request("GET", "/dashboard?year=2026&month=05");
     expect(response.json<Dashboard>()).toMatchObject({
       expensesTotal: 110,
-      planned: { expensesTotal: 0 },
+      expectedBalance: -110,
+      entries: [{ status: "PENDING" }],
     });
   });
 });
@@ -287,7 +290,7 @@ describe("data da última cobrança", () => {
   const getForecastTotal = async (month: string) =>
     (
       await request("GET", `/dashboard?year=2026&month=${month}`)
-    ).json<Dashboard>().planned.expensesTotal;
+    ).json<Dashboard>().expensesTotal;
 
   it("cobra até a data, inclusive, e depois encerra", async () => {
     await create({ endDate: "2026-07-10" });

@@ -5,10 +5,8 @@ import {
   getCurrentPeriod,
   getNextReferenceMonth,
   getOpenInvoiceMonth,
-  getSubscriptionChargeMonth,
   getSubscriptionInvoiceMonth,
   isChargedIn,
-  type Period,
   type SubscriptionForm,
   SubscriptionScope,
   toReferenceMonth,
@@ -23,6 +21,10 @@ import type {
   Subscription,
 } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
+import {
+  assertInvoicesCoverPayments,
+  getInvoiceLock,
+} from "../credit-cards/invoices";
 
 type SubscriptionWithCard = Subscription & { creditCard: CreditCard | null };
 
@@ -110,29 +112,33 @@ const toForecast = (
 ) => ({
   ...toTransactionData(subscription, subscription.creditCard, referenceMonth),
   id: `${subscription.id}-${referenceMonth}`,
-  createdAt: subscription.createdAt,
-  updatedAt: subscription.updatedAt,
 });
 
-/** Se a assinatura ainda vai gerar o lançamento do mês. */
-const isForecastIn = (referenceMonth: string, subscription: Subscription) =>
-  subscription.nextMonth <= referenceMonth &&
-  isChargedIn(referenceMonth, subscription);
-
-/** Previsão das assinaturas em um mês. Nada é gravado no banco. */
-export const getForecast = async (
+/**
+ * Previsão das cobranças que ainda não foram geradas, até o mês informado. Nada
+ * é gravado no banco. O `month` é o da cobrança ou, no cartão, o da fatura.
+ */
+export const getForecastUntil = async (
   db: PrismaClient,
   userId: string,
-  period: Period,
+  lastMonth: string,
 ) => {
-  const referenceMonth = toReferenceMonth(period);
   const subscriptions = await db.subscription.findMany({
     where: { userId, canceledAt: null },
     include: { creditCard: true },
   });
-  return subscriptions
-    .filter((subscription) => isForecastIn(referenceMonth, subscription))
-    .map((subscription) => toForecast(subscription, referenceMonth));
+  return subscriptions.flatMap((subscription) => {
+    const forecast = [];
+    let referenceMonth = subscription.nextMonth;
+    while (isChargedIn(referenceMonth, subscription)) {
+      const charge = toForecast(subscription, referenceMonth);
+      const month = charge.invoiceMonth ?? referenceMonth;
+      if (month > lastMonth) break;
+      forecast.push({ ...charge, month });
+      referenceMonth = getNextReferenceMonth(referenceMonth);
+    }
+    return forecast;
+  });
 };
 
 /** Previsão das assinaturas em uma fatura futura do cartão. */
@@ -141,17 +147,11 @@ export const getInvoiceForecast = async (
   card: CreditCard,
   invoiceMonth: string,
 ) => {
-  const subscriptions = await db.subscription.findMany({
-    where: { creditCardId: card.id, canceledAt: null },
-    include: { creditCard: true },
-  });
-  return subscriptions.flatMap((subscription) => {
-    const { day } = subscription;
-    const month = getSubscriptionChargeMonth(invoiceMonth, day, card);
-    return isForecastIn(month, subscription)
-      ? toForecast(subscription, month)
-      : [];
-  });
+  const forecast = await getForecastUntil(db, card.userId, invoiceMonth);
+  return forecast.filter(
+    ({ creditCardId, month }) =>
+      creditCardId === card.id && month === invoiceMonth,
+  );
 };
 
 /** Cartão escolhido no formulário, já conferido. */
@@ -229,14 +229,18 @@ export const getCurrentTransaction = async (
   });
   if (!transaction) return null;
 
-  // Depois de sair do cartão, a assinatura pode ter o mês em fatura fechada.
-  const isInClosedInvoice =
-    transaction.creditCard !== null &&
-    transaction.invoiceMonth! < getOpenInvoiceMonth(transaction.creditCard);
+  // O cartão é o do lançamento, e não o da assinatura: depois que ela sai do
+  // cartão, o do mês pode continuar em uma fatura travada.
+  const isLocked = transaction.creditCard
+    ? (await getInvoiceLock(db, transaction.creditCard))(
+        transaction.invoiceMonth!,
+      )
+    : transaction.settledOn !== null;
   return {
     id: transaction.id,
     referenceMonth: transaction.referenceMonth!,
-    isLocked: transaction.isLocked || isInClosedInvoice,
+    creditCardId: transaction.creditCardId,
+    isLocked,
   };
 };
 
@@ -295,6 +299,9 @@ export const updateSubscription = (
           data: toTransactionData(data, card, month),
         });
       }
+      if (current.creditCardId) {
+        await assertInvoicesCoverPayments(tx, [current.creditCardId]);
+      }
     }
     if (scope !== SubscriptionScope.CURRENT) {
       await tx.subscription.update({
@@ -315,6 +322,9 @@ export const cancelSubscription = (
     if (scope === SubscriptionScope.CURRENT_AND_NEXT) {
       const current = await getEditableTransaction(tx, subscription);
       await tx.transaction.delete({ where: { id: current.id } });
+      if (current.creditCardId) {
+        await assertInvoicesCoverPayments(tx, [current.creditCardId]);
+      }
     }
     await tx.subscription.update({
       where: { id },

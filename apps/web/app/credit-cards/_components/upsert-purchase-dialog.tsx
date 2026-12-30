@@ -280,7 +280,7 @@ const PurchaseForm = ({
           purchase.installments > 1 && (
             <p className="text-muted-foreground text-sm">
               {purchase.hasLocked &&
-                "Há parcelas em faturas fechadas, então a data, o cartão e o número de parcelas não podem mudar. "}
+                "Há parcelas em faturas fechadas ou pagas, então a data, o cartão e o número de parcelas não podem mudar. "}
               Se o valor total mudar, a diferença é dividida entre as parcelas
               alteradas.
             </p>
@@ -309,7 +309,7 @@ const PurchaseForm = ({
           isOpen={Boolean(pendingUpdate)}
           setIsOpen={() => setPendingUpdate(null)}
           title="Aplicar a alteração em quais parcelas?"
-          description="Parcelas de faturas fechadas não mudam em nenhuma das opções."
+          description="Parcelas de faturas fechadas ou pagas não mudam em nenhuma das opções."
           options={getPurchaseScopeOptions(
             purchase,
             pendingUpdate !== null && changesInvoices(pendingUpdate, purchase),

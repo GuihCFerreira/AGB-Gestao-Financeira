@@ -456,10 +456,11 @@ describe("assinaturas no cartão", () => {
     const data = { ...claude, day: 28, creditCardId: card };
     await createWith("/subscriptions", data);
     // A fatura aberta recebeu a cobrança de 28/05. A de 28/06 é da próxima.
-    const response = await request("GET", "/dashboard?year=2026&month=06");
+    const response = await request("GET", "/dashboard?year=2026&month=08");
     expect(response.json<Dashboard>()).toMatchObject({
       expensesTotal: 110,
-      planned: { expensesTotal: 110 },
+      expectedBalance: -220,
+      entries: [{ name: "Fatura Nubank", amount: 110, status: "PENDING" }],
     });
   });
 

@@ -12,19 +12,11 @@ import {
   toDateString,
   TransactionPaymentMethod,
 } from "@finance-ai/shared";
-import { type CreditCard, Prisma, type PrismaClient } from "@prisma/client";
+import type { CreditCard, Prisma, PrismaClient } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
+import { sumAmounts } from "../../lib/amounts";
 import { getInvoiceForecast } from "../subscriptions/service";
-
-export const getCreditCard = async (
-  db: Prisma.TransactionClient,
-  userId: string,
-  id: string,
-): Promise<CreditCard> => {
-  const card = await db.creditCard.findFirst({ where: { id, userId } });
-  if (!card) throw new HttpError(404, "Cartão não encontrado");
-  return card;
-};
+import { getCreditCard, getInvoiceLock } from "./invoices";
 
 const assertNameIsAvailable = async (
   db: Prisma.TransactionClient,
@@ -44,7 +36,7 @@ const assertNameIsAvailable = async (
 
 /**
  * Liga ao primeiro cartão as assinaturas marcadas como cartão antes de ele
- * existir, junto com os lançamentos que elas já geraram.
+ * existir, junto com os lançamentos ainda não pagos que elas já geraram.
  */
 const adoptSubscriptions = async (
   tx: Prisma.TransactionClient,
@@ -61,6 +53,7 @@ const adoptSubscriptions = async (
       subscriptionId: { not: null },
       paymentMethod: TransactionPaymentMethod.CREDIT_CARD,
       creditCardId: null,
+      settledOn: null,
     },
   });
   for (const { id, date } of transactions) {
@@ -126,6 +119,7 @@ const toInvoicePurchase = (
   }: Prisma.TransactionGetPayload<{
     include: typeof invoiceTransactionInclude;
   }>,
+  isLocked: (invoiceMonth: string) => boolean,
   openMonth: string,
 ): InvoicePurchase | null => {
   if (!purchase) return null;
@@ -137,14 +131,11 @@ const toInvoicePurchase = (
     installment: installment!,
     installments: purchase.installments,
     totalAmount: sumAmounts(purchase.transactions).toNumber(),
-    hasLocked: months.some((month) => month < openMonth),
-    hasEditable: months.some((month) => month >= openMonth),
+    hasLocked: months.some(isLocked),
+    hasEditable: months.some((month) => !isLocked(month)),
     hasNext: months.some((month) => month > openMonth),
   };
 };
-
-const sumAmounts = (items: { amount: Prisma.Decimal }[]) =>
-  items.reduce((sum, { amount }) => sum.add(amount), new Prisma.Decimal(0));
 
 export const getInvoice = async (
   db: PrismaClient,
@@ -153,11 +144,16 @@ export const getInvoice = async (
   month: string,
 ): Promise<Invoice> => {
   const card = await getCreditCard(db, userId, id);
-  const [transactions] = await Promise.all([
+  const [transactions, payments, isLocked] = await Promise.all([
     db.transaction.findMany({
       where: { creditCardId: id, invoiceMonth: month },
       include: invoiceTransactionInclude,
     }),
+    db.invoicePayment.findMany({
+      where: { creditCardId: id, invoiceMonth: month },
+      orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+    }),
+    getInvoiceLock(db, card),
     db.creditCard.update({
       where: { id },
       data: { lastAccessedAt: new Date() },
@@ -178,17 +174,25 @@ export const getInvoice = async (
       date: transaction.purchase
         ? startOfDay(transaction.purchase.date)
         : transaction.date,
-      purchase: toInvoicePurchase(transaction, openMonth),
+      purchase: toInvoicePurchase(transaction, isLocked, openMonth),
     })),
     ...forecast.map((item) => ({ ...item, isForecast: true, purchase: null })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
+  const paidTotal = sumAmounts(payments);
   return {
     month,
     status,
     closingDate: getClosingDate(month, card).toISOString(),
     dueDate: getDueDate(month, card).toISOString(),
     total: sumAmounts(items).toNumber(),
+    paidTotal: paidTotal.toNumber(),
+    openTotal: sumAmounts(transactions).sub(paidTotal).toNumber(),
+    payments: payments.map(({ id, amount, date }) => ({
+      id,
+      amount: amount.toNumber(),
+      date,
+    })),
     items: items.map((item) => ({
       id: item.id,
       name: item.name,

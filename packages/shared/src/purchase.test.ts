@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { getInstallmentAmounts, purchaseFormSchema, toCents } from "./purchase";
+import { toCents } from "./money";
+import { getInstallmentAmounts, purchaseFormSchema } from "./purchase";
 
 it.each([
   [100, 3, [33.34, 33.33, 33.33]],

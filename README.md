@@ -71,31 +71,38 @@ As duas aplicações conferem as variáveis ao iniciar e não sobem se faltar al
 
 Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 
-| Método | Rota                                | O que faz                                           |
-| ------ | ----------------------------------- | --------------------------------------------------- |
-| GET    | `/health`                           | Informa se a API está no ar                         |
-| GET    | `/transactions`                     | Lista as transações                                 |
-| POST   | `/transactions`                     | Cria uma transação                                  |
-| PUT    | `/transactions/:id`                 | Atualiza uma transação                              |
-| DELETE | `/transactions/:id`                 | Exclui uma transação                                |
-| GET    | `/dashboard?year=AAAA&month=MM`     | Resumo do mês                                       |
-| GET    | `/subscriptions`                    | Lista as assinaturas                                |
-| POST   | `/subscriptions`                    | Cria uma assinatura e o lançamento do mês           |
-| PUT    | `/subscriptions/:id`                | Atualiza uma assinatura, nos meses do `scope`       |
-| POST   | `/subscriptions/:id/cancel`         | Cancela uma assinatura, a partir do `scope`         |
-| GET    | `/credit-cards`                     | Lista os cartões, do último acessado ao mais antigo |
-| POST   | `/credit-cards`                     | Cria um cartão                                      |
-| PUT    | `/credit-cards/:id`                 | Atualiza um cartão                                  |
-| GET    | `/credit-cards/:id/invoices/:month` | Fatura que vence no mês (`AAAA-MM`)                 |
-| POST   | `/purchases`                        | Cria uma compra no cartão, à vista ou parcelada     |
-| PUT    | `/purchases/:id`                    | Atualiza uma compra, nas parcelas do `scope`        |
-| DELETE | `/purchases/:id?scope=`             | Exclui as parcelas do `scope`                       |
-| POST   | `/ai-reports`                       | Gera o relatório de IA do mês (até 5 por dia)       |
-| POST   | `/webhooks/clerk`                   | Recebe o evento `user.deleted` do Clerk             |
+| Método | Rota                                         | O que faz                                           |
+| ------ | -------------------------------------------- | --------------------------------------------------- |
+| GET    | `/health`                                    | Informa se a API está no ar                         |
+| GET    | `/transactions`                              | Lista as transações                                 |
+| POST   | `/transactions`                              | Cria uma transação                                  |
+| PUT    | `/transactions/:id`                          | Atualiza uma transação                              |
+| POST   | `/transactions/:id/settle`                   | Marca como paga ou recebida                         |
+| DELETE | `/transactions/:id`                          | Exclui uma transação                                |
+| GET    | `/dashboard?year=AAAA&month=MM`              | Resumo do mês                                       |
+| GET    | `/subscriptions`                             | Lista as assinaturas                                |
+| POST   | `/subscriptions`                             | Cria uma assinatura e o lançamento do mês           |
+| PUT    | `/subscriptions/:id`                         | Atualiza uma assinatura, nos meses do `scope`       |
+| POST   | `/subscriptions/:id/cancel`                  | Cancela uma assinatura, a partir do `scope`         |
+| GET    | `/credit-cards`                              | Lista os cartões, do último acessado ao mais antigo |
+| POST   | `/credit-cards`                              | Cria um cartão                                      |
+| PUT    | `/credit-cards/:id`                          | Atualiza um cartão                                  |
+| GET    | `/credit-cards/:id/invoices/:month`          | Fatura que vence no mês (`AAAA-MM`)                 |
+| POST   | `/credit-cards/:id/invoices/:month/payments` | Registra um pagamento total ou parcial da fatura    |
+| POST   | `/purchases`                                 | Cria uma compra no cartão, à vista ou parcelada     |
+| PUT    | `/purchases/:id`                             | Atualiza uma compra, nas parcelas do `scope`        |
+| DELETE | `/purchases/:id?scope=`                      | Exclui as parcelas do `scope`                       |
+| POST   | `/ai-reports`                                | Gera o relatório de IA do mês (até 5 por dia)       |
+| POST   | `/webhooks/clerk`                            | Recebe o evento `user.deleted` do Clerk             |
 
-## Lançamentos previstos
+## Saldos
 
-Uma transação com data de amanhã em diante é prevista. Quando a data chega, ela passa a realizada sozinha, porque a situação é calculada pela data e não fica gravada no banco. O dashboard soma o mês inteiro e informa quanto desse total é previsto.
+Uma transação fica pendente até ser marcada como paga ou recebida, e então guarda em `settledOn` o dia em que entrou no saldo real. Não dá para desfazer. Itens do cartão não usam esse campo: neles, vale o pagamento da fatura.
+
+- **Saldo real:** receitas recebidas menos despesas e investimentos pagos, incluindo os pagamentos de faturas.
+- **Saldo previsto:** saldo real mais as receitas a receber e menos as despesas em aberto, até o fim do mês exibido. Inclui as previsões das assinaturas.
+
+Os dois somam desde o início, então a sobra ou a falta de um mês passa para o seguinte. Já os totais e o gasto por categoria são só do mês, e o cartão conta no mês em que a fatura vence.
 
 ## Assinaturas
 
@@ -103,13 +110,17 @@ Uma assinatura é a regra de uma conta mensal. Cada assinatura ativa gera um lan
 
 O campo `endDate` é opcional e guarda o último dia em que pode haver cobrança. Depois dele, a assinatura aparece como encerrada e não gera mais lançamentos.
 
-Ao editar ou cancelar, o `scope` define os meses atingidos: `CURRENT`, `CURRENT_AND_NEXT` ou `NEXT`. O cancelamento não aceita `CURRENT`. Lançamentos travados, com `isLocked` ou em fatura fechada, só aceitam `NEXT`. Nas assinaturas no cartão, o mês atual é o da fatura aberta.
+Ao editar ou cancelar, o `scope` define os meses atingidos: `CURRENT`, `CURRENT_AND_NEXT` ou `NEXT`. O cancelamento não aceita `CURRENT`. Lançamentos travados (já pagos, ou em fatura fechada ou totalmente paga) só aceitam `NEXT`. Nas assinaturas no cartão, o mês atual é o da fatura aberta.
 
 ## Cartões de crédito
 
 A fatura não fica gravada: ela é identificada pelo cartão e pelo mês do vencimento, e as regras ficam em `packages/shared/src/credit-card.ts`. Uma compra no dia do fechamento ou depois vai para a fatura seguinte. Se o dia do vencimento não for maior que o do fechamento, a fatura vence no mês seguinte ao que fecha.
 
-Cada parcela é uma transação, em faturas consecutivas. Ao editar ou excluir uma compra, o `scope` é `ALL` (todas) ou `NEXT` (só depois da fatura aberta). Parcelas de faturas fechadas nunca mudam. Os itens do cartão aparecem em `/transactions`, mas só são alterados pelas rotas de compras e assinaturas.
+Cada parcela é uma transação, em faturas consecutivas. Ao editar ou excluir uma compra, o `scope` é `ALL` (todas) ou `NEXT` (só depois da fatura aberta). Parcelas de faturas travadas nunca mudam. Os itens do cartão aparecem em `/transactions`, mas só são alterados pelas rotas de compras e assinaturas.
+
+Uma fatura aceita vários pagamentos parciais, até o saldo em aberto, e só depois que abre. Ela fica travada quando fecha ou quando é totalmente paga. Se uma fatura paga ainda não fechou, uma despesa nova entra nela e a diferença volta a ficar em aberto. Com pagamento parcial, as edições continuam valendo, desde que o total não fique menor que o valor já pago.
+
+No dashboard, cada fatura é um item por pagamento e um único com o que falta pagar. O gasto por categoria sai das despesas da fatura, nunca dos pagamentos.
 
 ## Scripts
 

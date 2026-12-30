@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getToday, toDateString } from "./date";
 
 // Espelham os enums do schema do Prisma (apps/api/prisma/schema.prisma).
 export const TransactionType = {
@@ -54,6 +55,8 @@ export const transactionFormSchema = z.object({
     error: "O método de pagamento é obrigatório.",
   }),
   date: z.date({ error: "A data é obrigatória." }),
+  /** Se já foi paga ou, nas receitas, recebida. Não dá para desfazer. */
+  isSettled: z.boolean(),
 });
 export type TransactionForm = z.infer<typeof transactionFormSchema>;
 
@@ -65,6 +68,20 @@ export type TransactionBody = z.infer<typeof transactionBodySchema>;
 
 export const transactionIdSchema = z.cuid();
 
+/**
+ * Dia (`AAAA-MM-DD`) em que uma transação paga ou recebida entra no saldo real:
+ * o da própria transação ou, se ela for adiantada, o dia em que foi marcada.
+ */
+export const getSettledOn = (
+  date: Date,
+  previousSettledOn: string | null,
+  now = new Date(),
+) => {
+  const settledOn = previousSettledOn ?? getToday(now);
+  const transactionDate = toDateString(date);
+  return transactionDate < settledOn ? transactionDate : settledOn;
+};
+
 /** Transação como a API devolve em JSON. */
 export interface Transaction {
   id: string;
@@ -74,8 +91,8 @@ export interface Transaction {
   category: TransactionCategory;
   paymentMethod: TransactionPaymentMethod;
   date: string;
-  /** Se a data ainda não chegou. Vira `false` sozinho quando ela chega. */
-  isPlanned: boolean;
+  /** Se já foi paga ou recebida. Nos itens de cartão, vale o da fatura. */
+  isSettled: boolean;
   /** Preenchidos nos itens de cartão, que só mudam pela tela de Cartões. */
   creditCardId: string | null;
   invoiceMonth: string | null;

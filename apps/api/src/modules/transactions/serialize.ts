@@ -1,16 +1,8 @@
-import { isPlannedDate, type Transaction } from "@finance-ai/shared";
+import type { Transaction } from "@finance-ai/shared";
 import type { Transaction as TransactionRecord } from "@prisma/client";
 
 export const serializeTransaction = (
-  transaction: Omit<
-    TransactionRecord,
-    | "userId"
-    | "subscriptionId"
-    | "referenceMonth"
-    | "isLocked"
-    | "purchaseId"
-    | "installment"
-  >,
+  transaction: TransactionRecord,
 ): Transaction => ({
   id: transaction.id,
   name: transaction.name,
@@ -19,7 +11,7 @@ export const serializeTransaction = (
   category: transaction.category,
   paymentMethod: transaction.paymentMethod,
   date: transaction.date.toISOString(),
-  isPlanned: isPlannedDate(transaction.date),
+  isSettled: transaction.settledOn !== null,
   creditCardId: transaction.creditCardId,
   invoiceMonth: transaction.invoiceMonth,
   createdAt: transaction.createdAt.toISOString(),

@@ -1,4 +1,3 @@
-import AddTransactionButton from "@/app/_components/add-transaction-button";
 import { Card, CardContent, CardHeader } from "@/app/_components/ui/card";
 import { formatCurrency } from "@/app/_utils/currency";
 import { ReactNode } from "react";
@@ -8,43 +7,20 @@ interface SummaryCardProps {
   title: string;
   amount: number;
   detail?: string;
-  size?: "small" | "large";
 }
 
-const SummaryCard = ({
-  icon,
-  title,
-  amount,
-  detail,
-  size = "small",
-}: SummaryCardProps) => {
+const SummaryCard = ({ icon, title, amount, detail }: SummaryCardProps) => {
   return (
-    <Card
-      className={`font-bold ${size === "large" ? "bg-white bg-opacity-5" : ""}`}
-    >
+    <Card className="font-bold">
       <CardHeader className="flex-row items-center gap-4">
         {icon}
-        <p
-          className={`${size === "small" ? "text-muted-foreground" : "text-white opacity-70"}`}
-        >
-          {title}
-        </p>
+        <p className="text-muted-foreground">{title}</p>
       </CardHeader>
-      <CardContent className="flex justify-between">
-        <div className="space-y-1">
-          <p
-            className={`font-bold ${size === "small" ? "text-2xl" : "text-4xl"}`}
-          >
-            {formatCurrency(amount)}
-          </p>
-          {detail && (
-            <p className="text-muted-foreground text-sm font-normal">
-              {detail}
-            </p>
-          )}
-        </div>
-
-        {size === "large" && <AddTransactionButton />}
+      <CardContent className="space-y-1">
+        <p className="text-2xl font-bold">{formatCurrency(amount)}</p>
+        {detail && (
+          <p className="text-muted-foreground text-sm font-normal">{detail}</p>
+        )}
       </CardContent>
     </Card>
   );

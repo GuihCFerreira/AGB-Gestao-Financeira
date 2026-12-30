@@ -8,7 +8,7 @@ export const getCurrentBlockedReason = ({
     return "Não há lançamento neste mês, então só os próximos podem mudar.";
   }
   if (currentTransaction.isLocked) {
-    return "O lançamento deste mês já foi pago ou está em uma fatura fechada, então só os próximos podem mudar.";
+    return "O lançamento deste mês já foi pago ou está em uma fatura fechada ou paga, então só os próximos podem mudar.";
   }
 };
 

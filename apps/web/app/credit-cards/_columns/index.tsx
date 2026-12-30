@@ -64,7 +64,9 @@ export const getInvoiceColumns = (
       }
       if (!item.purchase.hasEditable) {
         return (
-          <span className="text-muted-foreground text-sm">Fatura fechada</span>
+          <span className="text-muted-foreground text-sm">
+            Fatura fechada ou paga
+          </span>
         );
       }
       return (

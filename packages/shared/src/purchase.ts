@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { creditCardIdSchema } from "./credit-card";
 import { dateStringSchema } from "./date";
+import { toCents } from "./money";
 import { transactionFormSchema } from "./transaction";
 
 /** O que o valor informado representa em uma compra parcelada. */
@@ -12,8 +13,6 @@ export type PurchaseAmountType =
   (typeof PurchaseAmountType)[keyof typeof PurchaseAmountType];
 
 export const MAX_INSTALLMENTS = 120;
-
-export const toCents = (amount: number) => Math.round(amount * 100);
 
 /**
  * Divide o valor entre as parcelas, em reais. A sobra de centavos vai na

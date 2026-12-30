@@ -74,7 +74,7 @@ const PurchaseActions = ({ item, creditCards }: PurchaseActionsProps) => {
             ? `Excluir quais parcelas de ${item.name}?`
             : `Excluir ${item.name}?`
         }
-        description={`Essa ação não pode ser desfeita.${isInstallmentPurchase ? " Parcelas de faturas fechadas são mantidas." : ""}`}
+        description={`Essa ação não pode ser desfeita.${isInstallmentPurchase ? " Parcelas de faturas fechadas ou pagas são mantidas." : ""}`}
         options={
           isInstallmentPurchase
             ? getPurchaseScopeOptions(purchase)

@@ -10,10 +10,11 @@ import {
   TRANSACTION_CATEGORY_LABELS,
   TRANSACTION_PAYMENT_METHOD_LABELS,
 } from "@/app/_constants/transactions";
-import PlannedBadge from "@/app/_components/planned-badge";
+import StatusBadge from "@/app/_components/status-badge";
 import EditTransactionButton from "../_components/edit-transaction-button";
 import { formatCurrency } from "@/app/_utils/currency";
 import DeleteTransactionButton from "../_components/delete-transaction-button";
+import SettleTransactionButton from "../_components/settle-transaction-button";
 
 export const transactionColumns: ColumnDef<Transaction>[] = [
   {
@@ -46,10 +47,14 @@ export const transactionColumns: ColumnDef<Transaction>[] = [
       formatDate(transaction.date, "long"),
   },
   {
-    accessorKey: "isPlanned",
+    accessorKey: "isSettled",
     header: "Situação",
     cell: ({ row: { original: transaction } }) =>
-      transaction.isPlanned ? <PlannedBadge /> : "Realizado",
+      transaction.creditCardId ? (
+        <span className="text-muted-foreground">Na fatura</span>
+      ) : (
+        <StatusBadge {...transaction} />
+      ),
   },
   {
     accessorKey: "amount",
@@ -63,24 +68,29 @@ export const transactionColumns: ColumnDef<Transaction>[] = [
     cell: ({ row: { original: transaction } }) => {
       if (transaction.creditCardId) {
         return (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground"
-            asChild
-          >
-            <Link
-              href={`/credit-cards?card=${transaction.creditCardId}&month=${transaction.invoiceMonth}`}
-              aria-label={`Ver ${transaction.name} na fatura`}
-              title="Ver na fatura"
+          <div className="flex justify-end">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground"
+              asChild
             >
-              <CreditCardIcon />
-            </Link>
-          </Button>
+              <Link
+                href={`/credit-cards?card=${transaction.creditCardId}&month=${transaction.invoiceMonth}`}
+                aria-label={`Ver ${transaction.name} na fatura`}
+                title="Ver na fatura"
+              >
+                <CreditCardIcon />
+              </Link>
+            </Button>
+          </div>
         );
       }
       return (
-        <div className="space-x-1">
+        <div className="flex justify-end gap-1">
+          {!transaction.isSettled && (
+            <SettleTransactionButton transaction={transaction} />
+          )}
           <EditTransactionButton transaction={transaction} />
           <DeleteTransactionButton transactionId={transaction.id} />
         </div>

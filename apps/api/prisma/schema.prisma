@@ -18,13 +18,14 @@ model Transaction {
   createdAt     DateTime                 @default(now())
   updatedAt     DateTime                 @updatedAt
   userId        String
+  // Dia (AAAA-MM-DD) em que foi paga ou recebida. Não se aplica ao cartão, em
+  // que vale o pagamento da fatura.
+  settledOn     String?
 
   // Preenchidos só nos lançamentos gerados por uma assinatura.
   subscriptionId String?
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
   referenceMonth String? // AAAA-MM
-  // Pago ou em fatura fechada: ações da assinatura não alteram nem removem.
-  isLocked       Boolean       @default(false)
 
   // Preenchidos só nos itens de cartão de crédito.
   creditCardId String?
@@ -41,20 +42,35 @@ model Transaction {
 }
 
 model CreditCard {
-  id             String         @id @default(cuid())
+  id             String           @id @default(cuid())
   userId         String
   name           String
   institution    String?
   closingDay     Int
   dueDay         Int
-  lastAccessedAt DateTime       @default(now())
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  lastAccessedAt DateTime         @default(now())
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
   purchases      Purchase[]
   subscriptions  Subscription[]
   transactions   Transaction[]
+  payments       InvoicePayment[]
 
   @@unique([userId, name])
+}
+
+model InvoicePayment {
+  id           String     @id @default(cuid())
+  userId       String
+  creditCardId String
+  creditCard   CreditCard @relation(fields: [creditCardId], references: [id])
+  invoiceMonth String // AAAA-MM do vencimento
+  amount       Decimal    @db.Decimal(10, 2)
+  date         String // AAAA-MM-DD
+  createdAt    DateTime   @default(now())
+
+  @@index([userId, date])
+  @@index([creditCardId, invoiceMonth])
 }
 
 // Cada parcela é uma Transaction, com nome, valor e categoria próprios.

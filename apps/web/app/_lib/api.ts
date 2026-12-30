@@ -8,6 +8,7 @@ import type {
   CreditCardForm,
   Dashboard,
   Invoice,
+  InvoicePaymentForm,
   Period,
   PurchaseForm,
   PurchaseScope,
@@ -87,6 +88,8 @@ export const api = {
     request<Transaction>("POST", "/transactions", body),
   updateTransaction: (id: string, body: TransactionForm) =>
     request<void>("PUT", `/transactions/${encodeURIComponent(id)}`, body),
+  settleTransaction: (id: string) =>
+    request<void>("POST", `/transactions/${encodeURIComponent(id)}/settle`),
   deleteTransaction: (id: string) =>
     request<void>("DELETE", `/transactions/${encodeURIComponent(id)}`),
   getCreditCards: () => request<CreditCard[]>("GET", "/credit-cards"),
@@ -98,6 +101,12 @@ export const api = {
     request<Invoice>(
       "GET",
       `/credit-cards/${encodeURIComponent(creditCardId)}/invoices/${encodeURIComponent(month)}`,
+    ),
+  payInvoice: (creditCardId: string, month: string, body: InvoicePaymentForm) =>
+    request<{ id: string }>(
+      "POST",
+      `/credit-cards/${encodeURIComponent(creditCardId)}/invoices/${encodeURIComponent(month)}/payments`,
+      body,
     ),
   createPurchase: (body: PurchaseForm) =>
     request<{ id: string }>("POST", "/purchases", body),

@@ -1,4 +1,8 @@
-import { transactionBodySchema, transactionIdSchema } from "@finance-ai/shared";
+import {
+  getSettledOn,
+  transactionBodySchema,
+  transactionIdSchema,
+} from "@finance-ai/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import type { AppContext } from "../../app";
@@ -11,6 +15,21 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
   app,
   { db },
 ) => {
+  const getEditableTransaction = async (id: string, userId: string) => {
+    const transaction = await db.transaction.findFirst({
+      where: { id, userId },
+    });
+    if (!transaction) throw new HttpError(404, "Transação não encontrada");
+    // Uma mudança aqui deixaria a fatura e as outras parcelas inconsistentes.
+    if (transaction.creditCardId) {
+      throw new HttpError(
+        409,
+        "Itens do cartão só podem ser alterados nas telas de Cartões e Assinaturas.",
+      );
+    }
+    return transaction;
+  };
+
   app.get("/transactions", async ({ userId }) => {
     const transactions = await db.transaction.findMany({
       where: { userId },
@@ -20,46 +39,50 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
   });
 
   app.post("/transactions", async (request, reply) => {
-    const data = transactionBodySchema.parse(request.body);
+    const { isSettled, ...data } = transactionBodySchema.parse(request.body);
     const transaction = await db.transaction.create({
-      data: { ...data, userId: request.userId },
+      data: {
+        ...data,
+        settledOn: isSettled ? getSettledOn(data.date, null) : null,
+        userId: request.userId,
+      },
     });
     return reply.code(201).send(serializeTransaction(transaction));
   });
 
-  // Uma mudança aqui deixaria a fatura e as outras parcelas inconsistentes.
-  const assertNotOnCreditCard = async (id: string, userId: string) => {
-    const count = await db.transaction.count({
-      where: { id, userId, creditCardId: { not: null } },
-    });
-    if (count > 0) {
-      throw new HttpError(
-        409,
-        "Itens do cartão só podem ser alterados nas telas de Cartões e Assinaturas.",
-      );
-    }
-  };
-
-  // updateMany e deleteMany permitem filtrar por userId junto com o id.
   app.put("/transactions/:id", async (request, reply) => {
     const { id } = paramsSchema.parse(request.params);
-    const data = transactionBodySchema.parse(request.body);
-    await assertNotOnCreditCard(id, request.userId);
-    const { count } = await db.transaction.updateMany({
-      where: { id, userId: request.userId },
-      data,
+    const { isSettled, ...data } = transactionBodySchema.parse(request.body);
+    const { settledOn } = await getEditableTransaction(id, request.userId);
+    await db.transaction.update({
+      where: { id },
+      data: {
+        ...data,
+        // Uma transação já paga ou recebida continua assim.
+        settledOn:
+          isSettled || settledOn ? getSettledOn(data.date, settledOn) : null,
+      },
     });
-    if (count === 0) throw new HttpError(404, "Transação não encontrada");
+    return reply.code(204).send();
+  });
+
+  app.post("/transactions/:id/settle", async (request, reply) => {
+    const { id } = paramsSchema.parse(request.params);
+    const { date, settledOn } = await getEditableTransaction(
+      id,
+      request.userId,
+    );
+    await db.transaction.update({
+      where: { id },
+      data: { settledOn: getSettledOn(date, settledOn) },
+    });
     return reply.code(204).send();
   });
 
   app.delete("/transactions/:id", async (request, reply) => {
     const { id } = paramsSchema.parse(request.params);
-    await assertNotOnCreditCard(id, request.userId);
-    const { count } = await db.transaction.deleteMany({
-      where: { id, userId: request.userId },
-    });
-    if (count === 0) throw new HttpError(404, "Transação não encontrada");
+    await getEditableTransaction(id, request.userId);
+    await db.transaction.delete({ where: { id } });
     return reply.code(204).send();
   });
 };

@@ -87,14 +87,6 @@ export const getMonthDateRange = (period: Period) => {
   };
 };
 
-/** A partir deste instante, um lançamento é previsto em vez de realizado. */
-export const getPlannedStart = (now = new Date()) =>
-  new Date(startOfDay(getToday(now)).getTime() + 24 * 60 * 60 * 1000);
-
-/** Lançamentos de amanhã em diante são previstos; os de hoje, realizados. */
-export const isPlannedDate = (date: Date, now = new Date()) =>
-  date >= getPlannedStart(now);
-
 export const formatDate = (
   date: Date | string,
   month: "2-digit" | "short" | "long" = "2-digit",

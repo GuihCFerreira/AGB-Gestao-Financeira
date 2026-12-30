@@ -14,6 +14,20 @@ export const TRANSACTION_PAYMENT_METHOD_ICONS = {
   [TransactionPaymentMethod.OTHER]: "/other.svg",
 };
 
+/** Situação de um lançamento que já entrou no saldo real. */
+export const SETTLED_LABELS = {
+  [TransactionType.DEPOSIT]: "Recebido",
+  [TransactionType.EXPENSE]: "Pago",
+  [TransactionType.INVESTMENT]: "Aplicado",
+};
+
+/** Situação de um lançamento que só entrou no saldo previsto. */
+export const PENDING_LABELS = {
+  [TransactionType.DEPOSIT]: "A receber",
+  [TransactionType.EXPENSE]: "Em aberto",
+  [TransactionType.INVESTMENT]: "A aplicar",
+};
+
 export const TRANSACTION_CATEGORY_LABELS = {
   EDUCATION: "Educação",
   ENTERTAINMENT: "Entretenimento",
