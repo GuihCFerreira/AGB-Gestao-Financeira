@@ -14,7 +14,7 @@ interface ScopeDialogProps<Scope extends SubscriptionScope> {
   setIsOpen: (isOpen: boolean) => void;
   title: string;
   description: string;
-  options: { scope: Scope; label: string }[];
+  options: { scope: Scope; label: string; disabledReason?: string }[];
   currentTransaction: Subscription["currentTransaction"];
   onSelect: (scope: Scope) => Promise<void>;
 }
@@ -43,6 +43,10 @@ const ScopeDialog = <Scope extends SubscriptionScope>({
 }: ScopeDialogProps<Scope>) => {
   const [isPending, startTransition] = useTransition();
   const blockedReason = getBlockedReason(currentTransaction);
+  // O bloqueio do mês atual já explica todas as opções desabilitadas.
+  const reasons = blockedReason
+    ? [blockedReason]
+    : options.flatMap(({ disabledReason }) => disabledReason ?? []);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -52,12 +56,13 @@ const ScopeDialog = <Scope extends SubscriptionScope>({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
-          {options.map(({ scope, label }) => (
+          {options.map(({ scope, label, disabledReason }) => (
             <Button
               key={scope}
               variant="outline"
               disabled={
                 isPending ||
+                Boolean(disabledReason) ||
                 (Boolean(blockedReason) && scope !== SubscriptionScope.NEXT)
               }
               onClick={() => startTransition(() => onSelect(scope))}
@@ -66,9 +71,11 @@ const ScopeDialog = <Scope extends SubscriptionScope>({
             </Button>
           ))}
         </div>
-        {blockedReason && (
-          <p className="text-muted-foreground text-sm">{blockedReason}</p>
-        )}
+        {reasons.map((reason) => (
+          <p key={reason} className="text-muted-foreground text-sm">
+            {reason}
+          </p>
+        ))}
       </DialogContent>
     </Dialog>
   );

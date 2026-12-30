@@ -32,6 +32,8 @@ import {
 } from "@/app/_components/ui/select";
 import { TRANSACTION_CATEGORY_OPTIONS } from "@/app/_constants/transactions";
 import {
+  formatDate,
+  getLastChargeDate,
   type Subscription,
   type SubscriptionForm as SubscriptionFormValues,
   subscriptionFormSchema,
@@ -46,8 +48,14 @@ import ScopeDialog from "./scope-dialog";
 
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, index) => String(index + 1));
 
-const UPDATE_SCOPE_OPTIONS = [
-  { scope: SubscriptionScope.CURRENT, label: "Somente este mês" },
+const getUpdateScopeOptions = (endDateChanged: boolean) => [
+  {
+    scope: SubscriptionScope.CURRENT,
+    label: "Somente este mês",
+    disabledReason: endDateChanged
+      ? "A data da última cobrança vale para a assinatura toda, então não dá para mudar somente este mês."
+      : undefined,
+  },
   { scope: SubscriptionScope.CURRENT_AND_NEXT, label: "Atual e próximos" },
   { scope: SubscriptionScope.NEXT, label: "Somente próximos" },
 ];
@@ -73,8 +81,15 @@ const SubscriptionForm = ({
       name: "",
       category: TransactionCategory.OTHER,
       chargeToCreditCard: true,
+      endDate: null,
     },
   });
+
+  const [day, endDate] = form.watch(["day", "endDate"]);
+  const lastChargeDate =
+    day && subscriptionFormSchema.shape.endDate.safeParse(endDate).success
+      ? getLastChargeDate({ day, endDate })
+      : null;
 
   const onSubmit = async (data: SubscriptionFormValues) => {
     if (subscription) {
@@ -145,86 +160,119 @@ const SubscriptionForm = ({
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="day"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Dia da cobrança</FormLabel>
-              <Select
-                onValueChange={(day) => field.onChange(Number(day))}
-                defaultValue={field.value?.toString()}
-              >
+        <div className="grid grid-cols-2 items-start gap-4">
+          <FormField
+            control={form.control}
+            name="day"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Dia da cobrança</FormLabel>
+                <Select
+                  onValueChange={(day) => field.onChange(Number(day))}
+                  defaultValue={field.value?.toString()}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o dia..." />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {DAY_OPTIONS.map((day) => (
+                      <SelectItem key={day} value={day}>
+                        {day}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {field.value > 28 && (
+                  <FormDescription>
+                    Nos meses mais curtos, a cobrança cai no último dia.
+                  </FormDescription>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="endDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Última cobrança (opcional)</FormLabel>
                 <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione o dia..." />
-                  </SelectTrigger>
+                  <Input
+                    type="date"
+                    className="[color-scheme:dark]"
+                    {...field}
+                    value={field.value ?? ""}
+                    onChange={(event) =>
+                      field.onChange(event.target.value || null)
+                    }
+                  />
                 </FormControl>
-                <SelectContent>
-                  {DAY_OPTIONS.map((day) => (
-                    <SelectItem key={day} value={day}>
-                      {day}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {field.value > 28 && (
                 <FormDescription>
-                  Nos meses mais curtos, a cobrança cai no último dia.
+                  {lastChargeDate
+                    ? `A última cobrança será em ${formatDate(lastChargeDate)}.`
+                    : "Deixe em branco se a conta não tem data para acabar."}
                 </FormDescription>
-              )}
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="category"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Categoria</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione a categoria..." />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {TRANSACTION_CATEGORY_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="chargeToCreditCard"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Lançar no cartão de crédito?</FormLabel>
-              <Select
-                onValueChange={(value) => field.onChange(value === "true")}
-                defaultValue={String(field.value)}
-              >
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="true">Sim</SelectItem>
-                  <SelectItem value="false">Não</SelectItem>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <div className="grid grid-cols-2 items-start gap-4">
+          <FormField
+            control={form.control}
+            name="category"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Categoria</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  defaultValue={field.value}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione a categoria..." />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {TRANSACTION_CATEGORY_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="chargeToCreditCard"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Lançar no cartão de crédito?</FormLabel>
+                <Select
+                  onValueChange={(value) => field.onChange(value === "true")}
+                  defaultValue={String(field.value)}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="true">Sim</SelectItem>
+                    <SelectItem value="false">Não</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
 
         <DialogFooter>
           <DialogClose asChild>
@@ -242,7 +290,10 @@ const SubscriptionForm = ({
           setIsOpen={() => setPendingUpdate(null)}
           title="Aplicar a alteração em quais meses?"
           description="Os meses anteriores não mudam em nenhuma das opções."
-          options={UPDATE_SCOPE_OPTIONS}
+          options={getUpdateScopeOptions(
+            pendingUpdate !== null &&
+              pendingUpdate.endDate !== subscription.endDate,
+          )}
           currentTransaction={subscription.currentTransaction}
           onSelect={handleScopeSelect}
         />

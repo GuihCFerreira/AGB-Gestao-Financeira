@@ -1,5 +1,6 @@
 import {
   cancelSubscriptionSchema,
+  getToday,
   type Subscription,
   subscriptionFormSchema,
   subscriptionIdSchema,
@@ -43,6 +44,10 @@ export const subscriptionRoutes: FastifyPluginAsync<AppContext> = async (
       day: subscription.day,
       category: subscription.category,
       chargeToCreditCard: subscription.chargeToCreditCard,
+      endDate: subscription.endDate,
+      isEnded: Boolean(
+        subscription.endDate && subscription.endDate < getToday(),
+      ),
       canceledAt: subscription.canceledAt?.toISOString() ?? null,
       currentTransaction: subscription.transactions[0] ?? null,
     }));

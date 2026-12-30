@@ -14,7 +14,7 @@ const SubscriptionsPage = async () => {
 
   const subscriptions = await api.getSubscriptions();
   const monthlyTotal = subscriptions
-    .filter(({ canceledAt }) => !canceledAt)
+    .filter(({ canceledAt, isEnded }) => !canceledAt && !isEnded)
     .reduce((total, { amount }) => total + amount, 0);
 
   return (

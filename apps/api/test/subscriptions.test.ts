@@ -26,6 +26,7 @@ const claude = {
   day: 10,
   category: "EDUCATION",
   chargeToCreditCard: true,
+  endDate: null as string | null,
 };
 const edited = { ...claude, name: "Claude Max", amount: 550, day: 20 };
 
@@ -269,6 +270,79 @@ describe("cancelamento", () => {
   });
 });
 
+describe("data da última cobrança", () => {
+  const getForecastTotal = async (month: string) =>
+    (
+      await request("GET", `/dashboard?year=2026&month=${month}`)
+    ).json<Dashboard>().planned.expensesTotal;
+
+  it("cobra até a data, inclusive, e depois encerra", async () => {
+    await create({ endDate: "2026-07-10" });
+    expect(await getForecastTotal("07")).toBe(110);
+    expect(await getForecastTotal("08")).toBe(0);
+
+    setToday("2026-07-10");
+    expect(await listSubscriptions()).toMatchObject([
+      { endDate: "2026-07-10", isEnded: false },
+    ]);
+    setToday("2026-09-15");
+    expect(await listSubscriptions()).toMatchObject([{ isEnded: true }]);
+    expect(await getEntries()).toEqual([
+      "10/05/2026 Claude 110",
+      "10/06/2026 Claude 110",
+      "10/07/2026 Claude 110",
+    ]);
+  });
+
+  it("não cobra o mês em que a data cai antes do dia da cobrança", async () => {
+    await create({ endDate: "2026-06-09" });
+    setToday("2026-06-15");
+    await listSubscriptions();
+    expect(await getEntries()).toEqual(["10/05/2026 Claude 110"]);
+  });
+
+  it.each([
+    [CURRENT_AND_NEXT, ["10/05/2026 Claude 110"]],
+    [NEXT, ["10/05/2026 Claude 110", "10/06/2026 Claude 110"]],
+  ])(
+    "antecipada para antes deste mês, %s respeita o alcance",
+    async (scope, entries) => {
+      const id = await createInMayAndOpenInJune();
+      const data = { ...claude, endDate: "2026-05-31" };
+      expect((await update(id, scope, data)).statusCode).toBe(204);
+      await openInJuly();
+      expect(await getEntries()).toEqual(entries);
+    },
+  );
+
+  it("não remove um lançamento travado", async () => {
+    const id = await createInMayAndOpenInJune();
+    await lockCurrentEntry();
+    const data = { ...claude, endDate: "2026-05-31" };
+    expect((await update(id, CURRENT_AND_NEXT, data)).statusCode).toBe(409);
+    expect(await getEntries()).toHaveLength(2);
+  });
+
+  it("não pode mudar só para este mês", async () => {
+    const id = await create();
+    const data = { ...claude, endDate: "2026-12-31" };
+    expect((await update(id, CURRENT, data)).statusCode).toBe(409);
+    expect(await listSubscriptions()).toMatchObject([{ endDate: null }]);
+  });
+
+  it("volta a cobrar se a data for removida, sem recriar meses passados", async () => {
+    const id = await create({ endDate: "2026-05-31" });
+    setToday("2026-07-15");
+    await update(id, NEXT, claude);
+    setToday("2026-08-15");
+    await listSubscriptions();
+    expect(await getEntries()).toEqual([
+      "10/05/2026 Claude 110",
+      "10/08/2026 Claude 110",
+    ]);
+  });
+});
+
 it("lista as ativas primeiro, por dia de cobrança", async () => {
   await cancel(await create({ name: "Cancelada", day: 1 }), NEXT);
   await create({ name: "Dia 20", day: 20 });
@@ -302,6 +376,7 @@ it.each([
   { day: 1.5 },
   { category: "X" },
   { chargeToCreditCard: "sim" },
+  { endDate: "30/06/2026" },
 ])("rejeita %j", async (overrides) => {
   const payload = { ...claude, ...overrides };
   const response = await request("POST", "/subscriptions", payload);

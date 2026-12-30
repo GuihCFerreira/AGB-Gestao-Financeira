@@ -94,6 +94,8 @@ Uma transação com data de amanhã em diante é prevista. Quando a data chega, 
 
 Uma assinatura é a regra de uma conta mensal. Cada assinatura ativa gera um lançamento por mês, criado na primeira requisição autenticada do mês, sem agendador. Se o app ficar meses sem ser aberto, os lançamentos que faltam são criados na volta. Os meses futuros aparecem no dashboard só como previsão, sem gravar nada.
 
+O campo `endDate` é opcional e guarda o último dia em que pode haver cobrança. Depois dele, a assinatura aparece como encerrada e não gera mais lançamentos.
+
 Ao editar ou cancelar, o `scope` define os meses atingidos: `CURRENT`, `CURRENT_AND_NEXT` ou `NEXT`. O cancelamento não aceita `CURRENT`. Lançamentos com `isLocked` (pagos ou em fatura fechada) só aceitam `NEXT`. Por enquanto nada no app trava um lançamento: isso virá com a seção de cartão de crédito.
 
 ## Scripts

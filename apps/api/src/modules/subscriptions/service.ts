@@ -3,6 +3,7 @@ import {
   getChargeDate,
   getCurrentPeriod,
   getNextReferenceMonth,
+  isChargedIn,
   type Period,
   type SubscriptionForm,
   SubscriptionScope,
@@ -19,7 +20,9 @@ export const getCurrentReferenceMonth = () =>
 
 /** Dados do lançamento de uma assinatura em um mês. */
 export const toTransactionData = <Amount>(
-  subscription: Omit<SubscriptionForm, "amount"> & { amount: Amount },
+  subscription: Omit<SubscriptionForm, "amount" | "endDate"> & {
+    amount: Amount;
+  },
   referenceMonth: string,
 ) => ({
   name: subscription.name,
@@ -50,7 +53,7 @@ export const generateTransactions = async (
     const months: string[] = [];
     let month = nextMonth;
     while (month <= currentMonth) {
-      months.push(month);
+      if (isChargedIn(month, subscription)) months.push(month);
       month = getNextReferenceMonth(month);
     }
 
@@ -85,12 +88,14 @@ export const getForecast = async (
   const subscriptions = await db.subscription.findMany({
     where: { userId, canceledAt: null },
   });
-  return subscriptions.map((subscription) => ({
-    ...toTransactionData(subscription, referenceMonth),
-    id: `${subscription.id}-${referenceMonth}`,
-    createdAt: subscription.createdAt,
-    updatedAt: subscription.updatedAt,
-  }));
+  return subscriptions
+    .filter((subscription) => isChargedIn(referenceMonth, subscription))
+    .map((subscription) => ({
+      ...toTransactionData(subscription, referenceMonth),
+      id: `${subscription.id}-${referenceMonth}`,
+      createdAt: subscription.createdAt,
+      updatedAt: subscription.updatedAt,
+    }));
 };
 
 const getActiveSubscription = async (
@@ -130,13 +135,27 @@ export const updateSubscription = (
   { scope, ...data }: UpdateSubscription,
 ) =>
   db.$transaction(async (tx) => {
-    await getActiveSubscription(tx, id, userId);
+    const { endDate } = await getActiveSubscription(tx, id, userId);
+    if (scope === SubscriptionScope.CURRENT && data.endDate !== endDate) {
+      throw new HttpError(
+        409,
+        "A data da última cobrança vale para a assinatura toda, não só para este mês.",
+      );
+    }
     if (scope !== SubscriptionScope.NEXT) {
+      const currentMonth = getCurrentReferenceMonth();
+      const where = getEditableTransactionFilter(id);
+      // Se a nova regra termina antes da cobrança deste mês, ela deixa de existir.
+      const removesCurrent =
+        scope === SubscriptionScope.CURRENT_AND_NEXT &&
+        !isChargedIn(currentMonth, data);
       assertCurrentTransactionChanged(
-        await tx.transaction.updateMany({
-          where: getEditableTransactionFilter(id),
-          data: toTransactionData(data, getCurrentReferenceMonth()),
-        }),
+        removesCurrent
+          ? await tx.transaction.deleteMany({ where })
+          : await tx.transaction.updateMany({
+              where,
+              data: toTransactionData(data, currentMonth),
+            }),
       );
     }
     if (scope !== SubscriptionScope.CURRENT) {

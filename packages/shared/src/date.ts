@@ -14,7 +14,7 @@ export const periodSchema = z.object({ year: yearSchema, month: monthSchema });
 export type Period = z.infer<typeof periodSchema>;
 
 /** Data de hoje no fuso do app, como `AAAA-MM-DD`. */
-const getToday = (now: Date) =>
+export const getToday = (now = new Date()) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: APP_TIME_ZONE,
     year: "numeric",
@@ -22,7 +22,8 @@ const getToday = (now: Date) =>
     day: "2-digit",
   }).format(now);
 
-const startOfDay = (date: string) =>
+/** Início do dia, no fuso do app, de uma data `AAAA-MM-DD`. */
+export const startOfDay = (date: string) =>
   new Date(`${date}T00:00:00${APP_UTC_OFFSET}`);
 
 export const getCurrentPeriod = (now = new Date()): Period => {
@@ -41,6 +42,13 @@ export const getNextReferenceMonth = (referenceMonth: string) => {
   return month === "12"
     ? `${Number(year) + 1}-01`
     : `${year}-${String(Number(month) + 1).padStart(2, "0")}`;
+};
+
+export const getPreviousReferenceMonth = (referenceMonth: string) => {
+  const [year, month] = referenceMonth.split("-");
+  return month === "01"
+    ? `${Number(year) - 1}-12`
+    : `${year}-${String(Number(month) - 1).padStart(2, "0")}`;
 };
 
 /** Data da cobrança no mês. Se o dia não existir nele, usa o último. */

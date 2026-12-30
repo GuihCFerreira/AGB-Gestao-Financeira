@@ -38,6 +38,8 @@ model Subscription {
   day                Int
   category           TransactionCategory
   chargeToCreditCard Boolean
+  // Último dia (AAAA-MM-DD) em que pode haver cobrança.
+  endDate            String?
   canceledAt         DateTime?
   // Primeiro mês (AAAA-MM) ainda sem lançamento gerado.
   nextMonth          String

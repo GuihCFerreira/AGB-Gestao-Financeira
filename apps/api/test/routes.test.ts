@@ -258,6 +258,7 @@ describe("webhook do Clerk", () => {
         day: 10,
         category: "OTHER",
         chargeToCreditCard: true,
+        endDate: null,
       },
     });
     expect((await sendUserDeleted(WEBHOOK_SECRET)).statusCode).toBe(200);
