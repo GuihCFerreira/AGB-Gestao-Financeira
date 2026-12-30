@@ -79,12 +79,22 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 | PUT    | `/transactions/:id`             | Atualiza uma transação                        |
 | DELETE | `/transactions/:id`             | Exclui uma transação                          |
 | GET    | `/dashboard?year=AAAA&month=MM` | Resumo do mês                                 |
+| GET    | `/subscriptions`                | Lista as assinaturas                          |
+| POST   | `/subscriptions`                | Cria uma assinatura e o lançamento do mês     |
+| PUT    | `/subscriptions/:id`            | Atualiza uma assinatura, nos meses do `scope` |
+| POST   | `/subscriptions/:id/cancel`     | Cancela uma assinatura, a partir do `scope`   |
 | POST   | `/ai-reports`                   | Gera o relatório de IA do mês (até 5 por dia) |
 | POST   | `/webhooks/clerk`               | Recebe o evento `user.deleted` do Clerk       |
 
 ## Lançamentos previstos
 
 Uma transação com data de amanhã em diante é prevista. Quando a data chega, ela passa a realizada sozinha, porque a situação é calculada pela data e não fica gravada no banco. O dashboard soma o mês inteiro e informa quanto desse total é previsto.
+
+## Assinaturas
+
+Uma assinatura é a regra de uma conta mensal. Cada assinatura ativa gera um lançamento por mês, criado na primeira requisição autenticada do mês, sem agendador. Se o app ficar meses sem ser aberto, os lançamentos que faltam são criados na volta. Os meses futuros aparecem no dashboard só como previsão, sem gravar nada.
+
+Ao editar ou cancelar, o `scope` define os meses atingidos: `CURRENT`, `CURRENT_AND_NEXT` ou `NEXT`. O cancelamento não aceita `CURRENT`. Lançamentos com `isLocked` (pagos ou em fatura fechada) só aceitam `NEXT`. Por enquanto nada no app trava um lançamento: isso virá com a seção de cartão de crédito.
 
 ## Scripts
 

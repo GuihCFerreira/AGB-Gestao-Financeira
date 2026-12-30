@@ -19,7 +19,33 @@ model Transaction {
   updatedAt     DateTime                 @updatedAt
   userId        String
 
+  // Preenchidos só nos lançamentos gerados por uma assinatura.
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  referenceMonth String? // AAAA-MM
+  // Pago ou em fatura fechada: ações da assinatura não alteram nem removem.
+  isLocked       Boolean       @default(false)
+
+  @@unique([subscriptionId, referenceMonth])
   @@index([userId, date])
+}
+
+model Subscription {
+  id                 String              @id @default(cuid())
+  userId             String
+  name               String
+  amount             Decimal             @db.Decimal(10, 2)
+  day                Int
+  category           TransactionCategory
+  chargeToCreditCard Boolean
+  canceledAt         DateTime?
+  // Primeiro mês (AAAA-MM) ainda sem lançamento gerado.
+  nextMonth          String
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  transactions       Transaction[]
+
+  @@index([userId])
 }
 
 model AiReport {

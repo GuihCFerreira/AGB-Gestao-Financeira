@@ -3,10 +3,14 @@ import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import type {
   AiReport,
+  CancelSubscription,
   Dashboard,
   Period,
+  Subscription,
+  SubscriptionForm,
   Transaction,
   TransactionForm,
+  UpdateSubscription,
 } from "@finance-ai/shared";
 import { getEnv } from "./env";
 
@@ -62,6 +66,17 @@ export const api = {
     request<void>("PUT", `/transactions/${encodeURIComponent(id)}`, body),
   deleteTransaction: (id: string) =>
     request<void>("DELETE", `/transactions/${encodeURIComponent(id)}`),
+  getSubscriptions: () => request<Subscription[]>("GET", "/subscriptions"),
+  createSubscription: (body: SubscriptionForm) =>
+    request<{ id: string }>("POST", "/subscriptions", body),
+  updateSubscription: (id: string, body: UpdateSubscription) =>
+    request<void>("PUT", `/subscriptions/${encodeURIComponent(id)}`, body),
+  cancelSubscription: (id: string, body: CancelSubscription) =>
+    request<void>(
+      "POST",
+      `/subscriptions/${encodeURIComponent(id)}/cancel`,
+      body,
+    ),
   createAiReport: (period: Period) =>
     request<AiReport>("POST", "/ai-reports", period),
 };

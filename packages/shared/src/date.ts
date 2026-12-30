@@ -30,15 +30,33 @@ export const getCurrentPeriod = (now = new Date()): Period => {
   return { year: year!, month: month! };
 };
 
+/**
+ * Mês a que um lançamento se refere, como `AAAA-MM`. Nesse formato, a ordem
+ * alfabética é a cronológica.
+ */
+export const toReferenceMonth = ({ year, month }: Period) => `${year}-${month}`;
+
+export const getNextReferenceMonth = (referenceMonth: string) => {
+  const [year, month] = referenceMonth.split("-");
+  return month === "12"
+    ? `${Number(year) + 1}-01`
+    : `${year}-${String(Number(month) + 1).padStart(2, "0")}`;
+};
+
+/** Data da cobrança no mês. Se o dia não existir nele, usa o último. */
+export const getChargeDate = (referenceMonth: string, day: number) => {
+  const [year, month] = referenceMonth.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year!, month!, 0)).getUTCDate();
+  const chargeDay = String(Math.min(day, lastDay)).padStart(2, "0");
+  return startOfDay(`${referenceMonth}-${chargeDay}`);
+};
+
 /** Intervalo [gte, lt) do mês informado. */
-export const getMonthDateRange = ({ year, month }: Period) => {
-  const nextMonth =
-    month === "12"
-      ? `${Number(year) + 1}-01`
-      : `${year}-${String(Number(month) + 1).padStart(2, "0")}`;
+export const getMonthDateRange = (period: Period) => {
+  const referenceMonth = toReferenceMonth(period);
   return {
-    gte: startOfDay(`${year}-${month}-01`),
-    lt: startOfDay(`${nextMonth}-01`),
+    gte: getChargeDate(referenceMonth, 1),
+    lt: getChargeDate(getNextReferenceMonth(referenceMonth), 1),
   };
 };
 

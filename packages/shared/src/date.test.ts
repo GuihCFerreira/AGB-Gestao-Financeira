@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDate,
+  getChargeDate,
   getCurrentPeriod,
   getMonthDateRange,
+  getNextReferenceMonth,
   isPlannedDate,
   monthSchema,
   yearSchema,
@@ -38,6 +40,20 @@ it("isPlannedDate só considera previsto a partir de amanhã em São Paulo", () 
   expect(isPlannedDate(new Date("2026-12-31T03:00:00Z"), now)).toBe(false);
   expect(isPlannedDate(new Date("2027-01-01T02:59:59Z"), now)).toBe(false);
   expect(isPlannedDate(new Date("2027-01-01T03:00:00Z"), now)).toBe(true);
+});
+
+it("getNextReferenceMonth vira o ano em dezembro", () => {
+  expect(getNextReferenceMonth("2026-09")).toBe("2026-10");
+  expect(getNextReferenceMonth("2026-12")).toBe("2027-01");
+});
+
+it.each([
+  ["2026-03", 10, "10/03/2026"],
+  ["2026-04", 31, "30/04/2026"],
+  ["2026-02", 29, "28/02/2026"],
+  ["2028-02", 30, "29/02/2028"],
+])("getChargeDate em %s no dia %i é %s", (referenceMonth, day, expected) => {
+  expect(formatDate(getChargeDate(referenceMonth, day))).toBe(expected);
 });
 
 it("formatDate considera o fuso de São Paulo", () => {

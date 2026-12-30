@@ -248,8 +248,21 @@ describe("webhook do Clerk", () => {
   it("apaga só os dados de quem excluiu a conta", async () => {
     await create();
     await create({}, bob);
+    await app.inject({
+      method: "POST",
+      url: "/subscriptions",
+      headers: alice,
+      payload: {
+        name: "Claude",
+        amount: 110,
+        day: 10,
+        category: "OTHER",
+        chargeToCreditCard: true,
+      },
+    });
     expect((await sendUserDeleted(WEBHOOK_SECRET)).statusCode).toBe(200);
     expect(await list()).toEqual([]);
+    expect(await db.subscription.count()).toBe(0);
     expect(await list(bob)).toHaveLength(1);
   });
 

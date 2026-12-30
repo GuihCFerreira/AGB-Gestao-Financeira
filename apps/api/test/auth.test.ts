@@ -16,6 +16,10 @@ it.each([
   ["DELETE", "/transactions/cm0000000000000000000000"],
   ["GET", "/dashboard?year=2026&month=01"],
   ["POST", "/ai-reports"],
+  ["GET", "/subscriptions"],
+  ["POST", "/subscriptions"],
+  ["PUT", "/subscriptions/cm0000000000000000000000"],
+  ["POST", "/subscriptions/cm0000000000000000000000/cancel"],
 ] as const)("exige login em %s %s", async (method, url) => {
   expect((await app.inject({ method, url })).statusCode).toBe(401);
 });

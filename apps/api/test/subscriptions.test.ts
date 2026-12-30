@@ -1,0 +1,316 @@
+import {
+  type Dashboard,
+  formatDate,
+  type Subscription,
+  SubscriptionScope,
+} from "@finance-ai/shared";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { generateTransactions } from "../src/modules/subscriptions/service";
+import { asUser, createTestApp, db, resetDatabase } from "./helpers";
+
+const app = createTestApp();
+const USER_ID = "user_alice";
+const { CURRENT, CURRENT_AND_NEXT, NEXT } = SubscriptionScope;
+
+const claude = {
+  name: "Claude",
+  amount: 110,
+  day: 10,
+  category: "EDUCATION",
+  chargeToCreditCard: true,
+};
+const edited = { ...claude, name: "Claude Max", amount: 550, day: 20 };
+
+const setToday = (date: string) =>
+  vi.setSystemTime(new Date(`${date}T12:00:00-03:00`));
+
+// O token expira em um minuto, então é criado a cada requisição.
+const request = (
+  method: "GET" | "POST" | "PUT",
+  url: string,
+  payload?: object,
+  userId = USER_ID,
+) => app.inject({ method, url, payload, headers: asUser(userId) });
+
+const listSubscriptions = async (userId = USER_ID) =>
+  (await request("GET", "/subscriptions", undefined, userId)).json<
+    Subscription[]
+  >();
+
+const create = async (overrides: object = {}) => {
+  const response = await request("POST", "/subscriptions", {
+    ...claude,
+    ...overrides,
+  });
+  expect(response.statusCode).toBe(201);
+  return response.json<{ id: string }>().id;
+};
+const update = (id: string, scope: string, data: object = edited) =>
+  request("PUT", `/subscriptions/${id}`, { ...data, scope });
+const cancel = (id: string, scope: string) =>
+  request("POST", `/subscriptions/${id}/cancel`, { scope });
+
+/** Lançamentos no banco, como "DD/MM/AAAA nome valor". */
+const getEntries = async () =>
+  (await db.transaction.findMany({ orderBy: { date: "asc" } })).map(
+    ({ date, name, amount }) => `${formatDate(date)} ${name} ${amount}`,
+  );
+const lockCurrentEntry = () =>
+  db.transaction.updateMany({
+    where: { referenceMonth: "2026-06" },
+    data: { isLocked: true },
+  });
+
+beforeEach(async () => {
+  await resetDatabase();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  setToday("2026-05-15");
+});
+afterEach(() => vi.useRealTimers());
+afterAll(() => db.$disconnect());
+
+/** Assinatura criada em maio, com o app aberto de novo em junho. */
+const createInMayAndOpenInJune = async () => {
+  const id = await create();
+  setToday("2026-06-15");
+  await listSubscriptions();
+  expect(await getEntries()).toEqual([
+    "10/05/2026 Claude 110",
+    "10/06/2026 Claude 110",
+  ]);
+  return id;
+};
+const openInJuly = async () => {
+  setToday("2026-07-15");
+  await listSubscriptions();
+};
+
+describe("geração mensal", () => {
+  it("gera o lançamento do mês atual ao cadastrar", async () => {
+    await create();
+    await create({ name: "Internet", chargeToCreditCard: false, day: 20 });
+
+    expect(await getEntries()).toEqual([
+      "10/05/2026 Claude 110",
+      "20/05/2026 Internet 110",
+    ]);
+    expect(
+      await db.transaction.findMany({ orderBy: { date: "asc" } }),
+    ).toMatchObject([
+      { type: "EXPENSE", category: "EDUCATION", paymentMethod: "CREDIT_CARD" },
+      { type: "EXPENSE", category: "EDUCATION", paymentMethod: "OTHER" },
+    ]);
+  });
+
+  it("não duplica, nem com execuções simultâneas", async () => {
+    await create();
+    setToday("2026-06-15");
+    await Promise.all(
+      Array.from({ length: 5 }, () => generateTransactions(db, USER_ID)),
+    );
+    await generateTransactions(db, USER_ID);
+    expect(await getEntries()).toHaveLength(2);
+  });
+
+  it("não recria um lançamento excluído pela tela de transações", async () => {
+    await create();
+    await db.transaction.deleteMany();
+    expect(await listSubscriptions()).toMatchObject([
+      { currentTransaction: null },
+    ]);
+    expect(await getEntries()).toEqual([]);
+  });
+
+  it("gera também os meses em que o app não foi aberto", async () => {
+    setToday("2026-11-15");
+    await create();
+    setToday("2027-02-01");
+    await listSubscriptions();
+    expect(await getEntries()).toEqual([
+      "10/11/2026 Claude 110",
+      "10/12/2026 Claude 110",
+      "10/01/2027 Claude 110",
+      "10/02/2027 Claude 110",
+    ]);
+  });
+
+  it("usa o último dia quando o mês é mais curto", async () => {
+    setToday("2026-01-15");
+    await create({ day: 31 });
+    setToday("2026-03-15");
+    await listSubscriptions();
+    expect(await getEntries()).toEqual([
+      "31/01/2026 Claude 110",
+      "28/02/2026 Claude 110",
+      "31/03/2026 Claude 110",
+    ]);
+  });
+
+  it("mostra os próximos meses como previsão, sem gravar", async () => {
+    await create();
+    await create({ name: "Academia", amount: 90, category: "HEALTH" });
+    const canceled = await create({ name: "Cancelada", amount: 999 });
+    await cancel(canceled, CURRENT_AND_NEXT);
+
+    const response = await request("GET", "/dashboard?year=2026&month=08");
+    const dashboard = response.json<Dashboard>();
+    expect(dashboard).toMatchObject({
+      balance: -200,
+      expensesTotal: 200,
+      planned: { balance: -200, expensesTotal: 200 },
+      totalExpensePerCategory: [
+        { category: "EDUCATION", totalAmount: 110, percentageOfTotal: 55 },
+        { category: "HEALTH", totalAmount: 90, percentageOfTotal: 45 },
+      ],
+    });
+    expect(dashboard.lastTransactions).toHaveLength(2);
+    expect(dashboard.lastTransactions.every((item) => item.isPlanned)).toBe(
+      true,
+    );
+    expect(await getEntries()).toHaveLength(2);
+  });
+
+  it("não soma previsão no mês atual, que já tem o lançamento", async () => {
+    await create();
+    const response = await request("GET", "/dashboard?year=2026&month=05");
+    expect(response.json<Dashboard>()).toMatchObject({
+      expensesTotal: 110,
+      planned: { expensesTotal: 0 },
+    });
+  });
+});
+
+describe("edição", () => {
+  it.each([
+    [CURRENT, "20/06/2026 Claude Max 550", "10/07/2026 Claude 110"],
+    [
+      CURRENT_AND_NEXT,
+      "20/06/2026 Claude Max 550",
+      "20/07/2026 Claude Max 550",
+    ],
+    [NEXT, "10/06/2026 Claude 110", "20/07/2026 Claude Max 550"],
+  ])("%s altera só os meses do alcance", async (scope, june, july) => {
+    const id = await createInMayAndOpenInJune();
+    expect((await update(id, scope)).statusCode).toBe(204);
+    await openInJuly();
+    expect(await getEntries()).toEqual(["10/05/2026 Claude 110", june, july]);
+  });
+
+  it("não altera um mês passado que ainda não tinha sido gerado", async () => {
+    const id = await create();
+    setToday("2026-07-15");
+    await update(id, CURRENT_AND_NEXT);
+    expect(await getEntries()).toEqual([
+      "10/05/2026 Claude 110",
+      "10/06/2026 Claude 110",
+      "20/07/2026 Claude Max 550",
+    ]);
+  });
+
+  it("com o lançamento travado, aceita só os próximos", async () => {
+    const id = await createInMayAndOpenInJune();
+    await lockCurrentEntry();
+    expect(await listSubscriptions()).toMatchObject([
+      { currentTransaction: { isLocked: true } },
+    ]);
+
+    expect((await update(id, CURRENT)).statusCode).toBe(409);
+    expect((await update(id, CURRENT_AND_NEXT)).statusCode).toBe(409);
+    expect(await listSubscriptions()).toMatchObject([claude]);
+
+    expect((await update(id, NEXT)).statusCode).toBe(204);
+    await openInJuly();
+    expect(await getEntries()).toEqual([
+      "10/05/2026 Claude 110",
+      "10/06/2026 Claude 110",
+      "20/07/2026 Claude Max 550",
+    ]);
+  });
+});
+
+describe("cancelamento", () => {
+  it.each([
+    [CURRENT_AND_NEXT, ["10/05/2026 Claude 110"]],
+    [NEXT, ["10/05/2026 Claude 110", "10/06/2026 Claude 110"]],
+  ])("%s mantém só os lançamentos certos", async (scope, entries) => {
+    const id = await createInMayAndOpenInJune();
+    expect((await cancel(id, scope)).statusCode).toBe(204);
+    await openInJuly();
+    expect(await getEntries()).toEqual(entries);
+    expect(await listSubscriptions()).toMatchObject([
+      { id, canceledAt: expect.any(String) },
+    ]);
+  });
+
+  it("com o lançamento travado, aceita só os próximos", async () => {
+    const id = await createInMayAndOpenInJune();
+    await lockCurrentEntry();
+
+    expect((await cancel(id, CURRENT_AND_NEXT)).statusCode).toBe(409);
+    expect(await listSubscriptions()).toMatchObject([{ canceledAt: null }]);
+
+    expect((await cancel(id, NEXT)).statusCode).toBe(204);
+    expect(await getEntries()).toHaveLength(2);
+  });
+
+  it("não permite editar nem cancelar de novo", async () => {
+    const id = await create();
+    await cancel(id, NEXT);
+    expect((await update(id, NEXT)).statusCode).toBe(409);
+    expect((await cancel(id, NEXT)).statusCode).toBe(409);
+  });
+});
+
+it("lista as ativas primeiro, por dia de cobrança", async () => {
+  await cancel(await create({ name: "Cancelada", day: 1 }), NEXT);
+  await create({ name: "Dia 20", day: 20 });
+  await create({ name: "Dia 5", day: 5 });
+  expect((await listSubscriptions()).map(({ name }) => name)).toEqual([
+    "Dia 5",
+    "Dia 20",
+    "Cancelada",
+  ]);
+});
+
+it("não expõe nem altera assinaturas de outra pessoa", async () => {
+  const id = await create();
+  expect(await listSubscriptions("user_bob")).toEqual([]);
+  const url = `/subscriptions/${id}`;
+  const responses = [
+    await request("PUT", url, { ...edited, scope: NEXT }, "user_bob"),
+    await request("POST", `${url}/cancel`, { scope: NEXT }, "user_bob"),
+  ];
+  expect(responses.map(({ statusCode }) => statusCode)).toEqual([404, 404]);
+  expect(await listSubscriptions()).toMatchObject([
+    { ...claude, canceledAt: null },
+  ]);
+});
+
+it.each([
+  { name: " " },
+  { amount: 0 },
+  { day: 0 },
+  { day: 32 },
+  { day: 1.5 },
+  { category: "X" },
+  { chargeToCreditCard: "sim" },
+])("rejeita %j", async (overrides) => {
+  const payload = { ...claude, ...overrides };
+  const response = await request("POST", "/subscriptions", payload);
+  expect(response.statusCode).toBe(400);
+});
+
+it("rejeita alcance inválido", async () => {
+  const id = await create();
+  expect((await update(id, "PAST")).statusCode).toBe(400);
+  // Cancelar só este mês não existe.
+  expect((await cancel(id, CURRENT)).statusCode).toBe(400);
+});

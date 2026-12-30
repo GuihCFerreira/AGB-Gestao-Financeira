@@ -32,6 +32,16 @@ const Navbar = () => {
         >
           Transações
         </Link>
+        <Link
+          href="/subscriptions"
+          className={
+            pathName === "/subscriptions"
+              ? "text-primary font-bold"
+              : "text-muted-foreground"
+          }
+        >
+          Assinaturas
+        </Link>
       </div>
       <UserButton showName />
     </nav>
