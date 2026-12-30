@@ -1,0 +1,76 @@
+import { createSign, generateKeyPairSync } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
+import { buildApp } from "../src/app";
+import { parseEnv } from "../src/env";
+import { testDatabaseUrl } from "./database";
+
+const createKeys = () => generateKeyPairSync("rsa", { modulusLength: 2048 });
+const clerkKeys = createKeys();
+const unknownKeys = createKeys();
+
+export const WEB_ORIGIN = "http://localhost:3001";
+export const WEBHOOK_SECRET = `whsec_${Buffer.from("segredo-de-teste-do-webhook").toString("base64")}`;
+
+export const db = new PrismaClient({ datasourceUrl: testDatabaseUrl });
+
+export const createTestApp = (env: Record<string, string> = {}) =>
+  buildApp({
+    db,
+    env: parseEnv({
+      NODE_ENV: "test",
+      DATABASE_URL: testDatabaseUrl,
+      CLERK_SECRET_KEY: "sk_test_fake",
+      CLERK_JWT_KEY: clerkKeys.publicKey
+        .export({ type: "spki", format: "pem" })
+        .toString(),
+      CLERK_WEBHOOK_SIGNING_SECRET: WEBHOOK_SECRET,
+      WEB_ORIGINS: WEB_ORIGIN,
+      ...env,
+    }),
+  });
+
+interface TokenOptions {
+  claims?: Record<string, unknown>;
+  signedByUnknownKey?: boolean;
+}
+
+/** Gera um token no mesmo formato do token de sessão do Clerk. */
+export const createToken = (
+  userId: string,
+  { claims, signedByUnknownKey }: TokenOptions = {},
+) => {
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const content = [
+    // "cat" é a categoria que o Clerk dá aos tokens de sessão.
+    encode({
+      alg: "RS256",
+      typ: "JWT",
+      kid: "ins_test",
+      cat: "cl_B7d4PD111AAA",
+    }),
+    encode({
+      azp: WEB_ORIGIN,
+      exp: now + 60,
+      iat: now,
+      iss: "https://example.clerk.accounts.dev",
+      nbf: now - 10,
+      sid: "sess_test",
+      sub: userId,
+      ...claims,
+    }),
+  ].join(".");
+  const { privateKey } = signedByUnknownKey ? unknownKeys : clerkKeys;
+  const signature = createSign("RSA-SHA256")
+    .update(content)
+    .sign(privateKey, "base64url");
+  return `${content}.${signature}`;
+};
+
+export const asUser = (userId: string) => ({
+  authorization: `Bearer ${createToken(userId)}`,
+});
+
+export const resetDatabase = () =>
+  db.$transaction([db.transaction.deleteMany(), db.aiReport.deleteMany()]);

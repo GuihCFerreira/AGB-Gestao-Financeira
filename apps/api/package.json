@@ -1,0 +1,36 @@
+{
+  "name": "@finance-ai/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "build": "tsup",
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.41.0",
+    "@prisma/client": "^5.22.0",
+    "date-fns": "catalog:",
+    "fastify": "^5.12.0",
+    "openai": "^6.49.0",
+    "prisma": "^5.22.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@finance-ai/shared": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "tsup": "^8.5.0",
+    "tsx": "^4.19.2",
+    "typescript": "catalog:",
+    "vitest": "^5.1.0"
+  }
+}

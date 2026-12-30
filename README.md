@@ -1,0 +1,99 @@
+# Finance AI
+
+Plataforma de gestão financeira pessoal. Você registra receitas, despesas e investimentos, acompanha o mês num dashboard e gera relatórios com dicas personalizadas por IA. Todas as funcionalidades são liberadas para qualquer conta.
+
+## Estrutura
+
+| Pasta             | O que é                                                                 |
+| ----------------- | ----------------------------------------------------------------------- |
+| `apps/web`        | Frontend em Next.js 15 (App Router), React 19, Tailwind CSS e shadcn/ui |
+| `apps/api`        | API REST em Fastify 5, com Prisma e PostgreSQL                          |
+| `packages/shared` | Tipos, validações (Zod) e regras de data usados pelos dois lados        |
+
+O monorepo usa pnpm workspaces e Turborepo.
+
+## Como rodar localmente
+
+Pré-requisitos: Node.js 22.9 ou superior, pnpm 11, Docker e uma aplicação no [Clerk](https://dashboard.clerk.com).
+
+```bash
+pnpm install
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+```
+
+Preencha as chaves do Clerk nos dois arquivos `.env` e continue:
+
+```bash
+pnpm db:up
+pnpm db:migrate
+pnpm dev
+```
+
+O frontend abre em [http://localhost:3001](http://localhost:3001) e a API em [http://localhost:3333](http://localhost:3333). O PostgreSQL usa a porta 5433.
+
+## Autenticação
+
+O login usa o Clerk e fica em `/login`, com entrada pelo Google ou por e-mail.
+
+1. O Clerk cria a sessão no navegador.
+2. O servidor do Next lê a sessão e chama a API com `Authorization: Bearer <token>`. O navegador não fala direto com a API.
+3. A API confere a assinatura, a validade e a origem do token (`WEB_ORIGINS`) e usa o ID do usuário para filtrar todos os dados.
+
+Para habilitar o Google, abra **SSO connections** no painel do Clerk e adicione a conexão do Google. Em desenvolvimento, o Clerk fornece credenciais compartilhadas. Em produção, é preciso cadastrar um OAuth Client próprio do [Google Cloud](https://console.cloud.google.com/apis/credentials).
+
+## Variáveis de ambiente
+
+As duas aplicações conferem as variáveis ao iniciar e não sobem se faltar alguma obrigatória.
+
+### `apps/api/.env`
+
+| Variável                       | Obrigatória | Descrição                                                                                      |
+| ------------------------------ | ----------- | ---------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                 | Sim         | URL de conexão do PostgreSQL                                                                   |
+| `CLERK_SECRET_KEY`             | Sim         | Chave secreta do Clerk                                                                         |
+| `CLERK_JWT_KEY`                | Não         | Chave pública (PEM) do Clerk. Com ela, a API valida tokens sem acessar a rede                  |
+| `CLERK_WEBHOOK_SIGNING_SECRET` | Não         | Segredo do webhook, necessário para apagar os dados de quem exclui a conta                     |
+| `WEB_ORIGINS`                  | Não         | Origens do frontend aceitas nos tokens, separadas por vírgula. Padrão: `http://localhost:3001` |
+| `OPENAI_API_KEY`               | Não         | Chave da OpenAI. Sem ela, o relatório de IA devolve um exemplo com valores fictícios           |
+| `HOST`                         | Não         | Padrão: `localhost`. Use `0.0.0.0` em contêineres                                              |
+| `PORT`                         | Não         | Padrão: `3333`                                                                                 |
+
+### `apps/web/.env`
+
+| Variável                            | Obrigatória | Descrição                                               |
+| ----------------------------------- | ----------- | ------------------------------------------------------- |
+| `API_URL`                           | Sim         | Endereço da API                                         |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Sim         | Chave pública do Clerk                                  |
+| `CLERK_SECRET_KEY`                  | Sim         | Chave secreta do Clerk, da mesma aplicação usada na API |
+
+## Rotas da API
+
+Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
+
+| Método | Rota                  | O que faz                                     |
+| ------ | --------------------- | --------------------------------------------- |
+| GET    | `/health`             | Informa se a API está no ar                   |
+| GET    | `/transactions`       | Lista as transações                           |
+| POST   | `/transactions`       | Cria uma transação                            |
+| PUT    | `/transactions/:id`   | Atualiza uma transação                        |
+| DELETE | `/transactions/:id`   | Exclui uma transação                          |
+| GET    | `/dashboard?month=MM` | Resumo do mês, no ano corrente                |
+| POST   | `/ai-reports`         | Gera o relatório de IA do mês (até 5 por dia) |
+| POST   | `/webhooks/clerk`     | Recebe o evento `user.deleted` do Clerk       |
+
+## Scripts
+
+| Comando                        | O que faz                                                           |
+| ------------------------------ | ------------------------------------------------------------------- |
+| `pnpm dev`                     | Inicia o frontend e a API em modo de desenvolvimento                |
+| `pnpm build`                   | Gera o build das duas aplicações                                    |
+| `pnpm start`                   | Inicia os builds de produção                                        |
+| `pnpm test`                    | Roda os testes. Os da API usam um banco separado, `finance_ai_test` |
+| `pnpm lint` / `pnpm typecheck` | Conferem o código e os tipos                                        |
+| `pnpm format`                  | Formata o código com o Prettier                                     |
+| `pnpm db:up` / `pnpm db:down`  | Liga e desliga o PostgreSQL local                                   |
+| `pnpm db:migrate`              | Aplica as migrations                                                |
+| `pnpm db:studio`               | Abre o Prisma Studio                                                |
+
+Para criar uma migration depois de mudar o schema, rode `pnpm --filter @finance-ai/api db:migrate:dev`.

@@ -1,0 +1,53 @@
+import { expect, it } from "vitest";
+import { createTestApp, createToken } from "./helpers";
+
+const app = createTestApp();
+const getTransactions = (headers: Record<string, string> = {}) =>
+  app.inject({ url: "/transactions", headers });
+
+it("deixa /health público", async () => {
+  expect((await app.inject("/health")).statusCode).toBe(200);
+});
+
+it.each([
+  ["GET", "/transactions"],
+  ["POST", "/transactions"],
+  ["PUT", "/transactions/cm0000000000000000000000"],
+  ["DELETE", "/transactions/cm0000000000000000000000"],
+  ["GET", "/dashboard?month=01"],
+  ["POST", "/ai-reports"],
+] as const)("exige login em %s %s", async (method, url) => {
+  expect((await app.inject({ method, url })).statusCode).toBe(401);
+});
+
+it("aceita um token válido", async () => {
+  const response = await getTransactions({
+    authorization: `Bearer ${createToken("user_a")}`,
+  });
+  expect(response.statusCode).toBe(200);
+});
+
+it("ignora o token enviado por cookie", async () => {
+  const response = await getTransactions({
+    cookie: `__session=${createToken("user_a")}`,
+  });
+  expect(response.statusCode).toBe(401);
+});
+
+const now = Math.floor(Date.now() / 1000);
+it.each([
+  ["malformado", "abc"],
+  ["expirado", createToken("user_a", { claims: { exp: now - 60 } })],
+  [
+    "de outra origem",
+    createToken("user_a", { claims: { azp: "https://x.com" } }),
+  ],
+  ["de sessão pendente", createToken("user_a", { claims: { sts: "pending" } })],
+  [
+    "assinado por outra chave",
+    createToken("user_a", { signedByUnknownKey: true }),
+  ],
+])("rejeita token %s", async (_name, token) => {
+  const response = await getTransactions({ authorization: `Bearer ${token}` });
+  expect(response.statusCode).toBe(401);
+});
