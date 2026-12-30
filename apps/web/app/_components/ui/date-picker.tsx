@@ -16,8 +16,15 @@ interface DatePickerProps {
 }
 
 export const DatePicker = ({ value, onChange }: DatePickerProps) => {
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  const handleSelect: SelectSingleEventHandler = (...args) => {
+    onChange?.(...args);
+    setIsOpen(false);
+  };
+
   return (
-    <Popover>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
           variant={"outline"}
@@ -42,7 +49,9 @@ export const DatePicker = ({ value, onChange }: DatePickerProps) => {
         <Calendar
           mode="single"
           selected={value}
-          onSelect={onChange}
+          onSelect={handleSelect}
+          // Sem isso, clicar no dia já escolhido apagaria a data.
+          required
           initialFocus
           locale={ptBR}
         />
