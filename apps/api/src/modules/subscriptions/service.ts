@@ -53,8 +53,8 @@ const toTransactionData = <Amount>(
 
 /**
  * Gera os lançamentos das assinaturas ativas até o mês atual, incluindo os
- * meses em que o app não foi aberto. No cartão, o mês atual é o da fatura
- * aberta. Pode rodar várias vezes sem duplicar.
+ * meses em que o app não foi aberto. No cartão, gera só o da fatura aberta: as
+ * que já fecharam não recebem lançamentos. Pode rodar várias vezes sem duplicar.
  */
 export const generateTransactions = async (
   db: PrismaClient,
@@ -78,7 +78,10 @@ export const generateTransactions = async (
     const months: string[] = [];
     let month = nextMonth;
     while (month <= currentMonth) {
-      if (isChargedIn(month, subscription)) months.push(month);
+      const isInClosedInvoice = creditCard !== null && month < currentMonth;
+      if (!isInClosedInvoice && isChargedIn(month, subscription)) {
+        months.push(month);
+      }
       month = getNextReferenceMonth(month);
     }
 

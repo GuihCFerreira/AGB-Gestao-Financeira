@@ -206,6 +206,18 @@ describe("edição", () => {
     expect(await getEntries()).toEqual(["10/05/2026 Claude 110", june, july]);
   });
 
+  it.each([
+    [CURRENT, ["EDUCATION", "OTHER", "EDUCATION"]],
+    [CURRENT_AND_NEXT, ["EDUCATION", "OTHER", "OTHER"]],
+    [NEXT, ["EDUCATION", "EDUCATION", "OTHER"]],
+  ])("a categoria segue o alcance %s", async (scope, categories) => {
+    const id = await createInMayAndOpenInJune();
+    await update(id, scope, { ...claude, category: "OTHER" });
+    await openInJuly();
+    const entries = await db.transaction.findMany({ orderBy: { date: "asc" } });
+    expect(entries.map(({ category }) => category)).toEqual(categories);
+  });
+
   it("não altera um mês passado que ainda não tinha sido gerado", async () => {
     const id = await create();
     setToday("2026-07-15");

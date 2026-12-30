@@ -411,6 +411,46 @@ describe("assinaturas no cartão", () => {
     expect(response.json<Dashboard>().expensesTotal).toBe(110);
   });
 
+  it("não gera em faturas que fecharam sem o app ser aberto", async () => {
+    const card = await createCard();
+    await createWith("/subscriptions", { ...claude, creditCardId: card });
+    // As faturas de agosto e setembro abriram e fecharam nesse intervalo.
+    setToday("2026-09-15");
+    expect(await getItems(card, "2026-07")).toEqual(["2026-06-10 Claude 110"]);
+    expect(await getItems(card, "2026-08")).toEqual([]);
+    expect(await getItems(card, "2026-09")).toEqual([]);
+    expect(await getItems(card, "2026-10")).toEqual(["2026-09-10 Claude 110"]);
+    expect(await getItems(card, "2026-11")).toEqual([
+      "2026-10-10 Claude 110 previsto",
+    ]);
+  });
+
+  it.each([
+    [24, "2026-06-24", "2026-07"],
+    [25, "2026-05-25", "2026-07"],
+    [26, "2026-05-26", "2026-07"],
+  ])(
+    "no dia %i, com fechamento no 25, a cobrança de %s é da fatura de %s",
+    async (day, date, month) => {
+      const card = await createCard();
+      const data = { ...claude, day, creditCardId: card };
+      await createWith("/subscriptions", data);
+      expect(await getItems(card, month)).toEqual([`${date} Claude 110`]);
+    },
+  );
+
+  it("em um mês curto, mantém uma cobrança por fatura", async () => {
+    setToday("2026-02-10");
+    const card = await createCard({ closingDay: 31, dueDay: 8 });
+    const data = { ...claude, day: 30, creditCardId: card };
+    await createWith("/subscriptions", data);
+    // A cobrança e o fechamento caem os dois em 28/02.
+    expect(await getItems(card, "2026-03")).toEqual(["2026-02-28 Claude 110"]);
+    expect(await getItems(card, "2026-04")).toEqual([
+      "2026-03-30 Claude 110 previsto",
+    ]);
+  });
+
   it("prevê no mês uma cobrança que ainda não entrou na fatura", async () => {
     const card = await createCard();
     const data = { ...claude, day: 28, creditCardId: card };
@@ -530,6 +570,33 @@ describe("assinaturas no cartão", () => {
         ["Internet", null],
       ]),
     );
+  });
+
+  it("ligar ao primeiro cartão não muda a quantidade nem os valores", async () => {
+    await createWith("/subscriptions", claude);
+    await createWith("/subscriptions", { ...claude, name: "Spotify", day: 12 });
+    setToday("2026-08-15");
+    const getSaved = async () =>
+      (
+        await db.transaction.findMany({
+          orderBy: [{ date: "asc" }, { id: "asc" }],
+        })
+      ).map(({ id, name, amount, category, date }) => ({
+        id,
+        name,
+        amount: amount.toNumber(),
+        category,
+        date,
+      }));
+    await request("GET", "/subscriptions");
+    const before = await getSaved();
+    expect(before).toHaveLength(6);
+
+    const card = await createCard();
+    expect(await getSaved()).toEqual(before);
+    expect(await getItems(card, "2026-07")).toHaveLength(2);
+    expect(await getItems(card, "2026-08")).toHaveLength(2);
+    expect(await getItems(card, "2026-09")).toHaveLength(2);
   });
 
   it("exige a escolha do cartão quando já existe algum", async () => {
