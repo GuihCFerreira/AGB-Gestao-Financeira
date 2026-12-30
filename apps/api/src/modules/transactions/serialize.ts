@@ -4,7 +4,12 @@ import type { Transaction as TransactionRecord } from "@prisma/client";
 export const serializeTransaction = (
   transaction: Omit<
     TransactionRecord,
-    "userId" | "subscriptionId" | "referenceMonth" | "isLocked"
+    | "userId"
+    | "subscriptionId"
+    | "referenceMonth"
+    | "isLocked"
+    | "purchaseId"
+    | "installment"
   >,
 ): Transaction => ({
   id: transaction.id,
@@ -15,6 +20,8 @@ export const serializeTransaction = (
   paymentMethod: transaction.paymentMethod,
   date: transaction.date.toISOString(),
   isPlanned: isPlannedDate(transaction.date),
+  creditCardId: transaction.creditCardId,
+  invoiceMonth: transaction.invoiceMonth,
   createdAt: transaction.createdAt.toISOString(),
   updatedAt: transaction.updatedAt.toISOString(),
 });

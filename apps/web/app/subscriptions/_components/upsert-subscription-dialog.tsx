@@ -2,6 +2,7 @@ import {
   createSubscription,
   updateSubscription,
 } from "@/app/_actions/subscriptions";
+import { CreditCardField } from "@/app/_components/credit-card-field";
 import { MoneyInput } from "@/app/_components/money-input";
 import { Button } from "@/app/_components/ui/button";
 import {
@@ -32,6 +33,7 @@ import {
 } from "@/app/_components/ui/select";
 import { TRANSACTION_CATEGORY_OPTIONS } from "@/app/_constants/transactions";
 import {
+  type CreditCard,
   formatDate,
   getLastChargeDate,
   type Subscription,
@@ -44,26 +46,43 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import ScopeDialog from "./scope-dialog";
+import ScopeDialog from "@/app/_components/scope-dialog";
+import {
+  getCurrentBlockedReason,
+  getCurrentMonthHint,
+} from "./current-transaction";
 
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, index) => String(index + 1));
 
-const getUpdateScopeOptions = (endDateChanged: boolean) => [
-  {
-    scope: SubscriptionScope.CURRENT,
-    label: "Somente este mês",
-    disabledReason: endDateChanged
-      ? "A data da última cobrança vale para a assinatura toda, então não dá para mudar somente este mês."
-      : undefined,
-  },
-  { scope: SubscriptionScope.CURRENT_AND_NEXT, label: "Atual e próximos" },
-  { scope: SubscriptionScope.NEXT, label: "Somente próximos" },
-];
+const getUpdateScopeOptions = (
+  subscription: Subscription,
+  endDateChanged: boolean,
+) => {
+  const blockedReason = getCurrentBlockedReason(subscription);
+  return [
+    {
+      scope: SubscriptionScope.CURRENT,
+      label: "Somente este mês",
+      disabledReason:
+        blockedReason ??
+        (endDateChanged
+          ? "A data da última cobrança vale para a assinatura toda, então não dá para mudar somente este mês."
+          : undefined),
+    },
+    {
+      scope: SubscriptionScope.CURRENT_AND_NEXT,
+      label: "Atual e próximos",
+      disabledReason: blockedReason,
+    },
+    { scope: SubscriptionScope.NEXT, label: "Somente próximos" },
+  ];
+};
 
 interface UpsertSubscriptionDialogProps {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
   subscription?: Subscription;
+  creditCards: CreditCard[];
 }
 
 type SubscriptionFormProps = Omit<UpsertSubscriptionDialogProps, "isOpen">;
@@ -71,21 +90,28 @@ type SubscriptionFormProps = Omit<UpsertSubscriptionDialogProps, "isOpen">;
 const SubscriptionForm = ({
   setIsOpen,
   subscription,
+  creditCards,
 }: SubscriptionFormProps) => {
   // Edição já validada, à espera da escolha do alcance.
   const [pendingUpdate, setPendingUpdate] =
     useState<SubscriptionFormValues | null>(null);
   const form = useForm<SubscriptionFormValues>({
     resolver: zodResolver(subscriptionFormSchema),
-    defaultValues: subscription ?? {
+    defaultValues: {
       name: "",
       category: TransactionCategory.OTHER,
       chargeToCreditCard: true,
       endDate: null,
+      ...subscription,
+      creditCardId: subscription?.creditCardId ?? creditCards[0]?.id ?? null,
     },
   });
 
-  const [day, endDate] = form.watch(["day", "endDate"]);
+  const [day, endDate, chargeToCreditCard] = form.watch([
+    "day",
+    "endDate",
+    "chargeToCreditCard",
+  ]);
   const lastChargeDate =
     day && subscriptionFormSchema.shape.endDate.safeParse(endDate).success
       ? getLastChargeDate({ day, endDate })
@@ -268,11 +294,19 @@ const SubscriptionForm = ({
                     <SelectItem value="false">Não</SelectItem>
                   </SelectContent>
                 </Select>
+                {field.value && creditCards.length === 0 && (
+                  <FormDescription>
+                    Vai entrar no primeiro cartão que você cadastrar.
+                  </FormDescription>
+                )}
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
+        {chargeToCreditCard && creditCards.length > 1 && (
+          <CreditCardField control={form.control} creditCards={creditCards} />
+        )}
 
         <DialogFooter>
           <DialogClose asChild>
@@ -289,12 +323,12 @@ const SubscriptionForm = ({
           isOpen={Boolean(pendingUpdate)}
           setIsOpen={() => setPendingUpdate(null)}
           title="Aplicar a alteração em quais meses?"
-          description="Os meses anteriores não mudam em nenhuma das opções."
+          description={`Os meses anteriores não mudam em nenhuma das opções.${getCurrentMonthHint(subscription)}`}
           options={getUpdateScopeOptions(
+            subscription,
             pendingUpdate !== null &&
               pendingUpdate.endDate !== subscription.endDate,
           )}
-          currentTransaction={subscription.currentTransaction}
           onSelect={handleScopeSelect}
         />
       )}
@@ -306,6 +340,7 @@ const UpsertSubscriptionDialog = ({
   isOpen,
   setIsOpen,
   subscription,
+  creditCards,
 }: UpsertSubscriptionDialogProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -317,7 +352,11 @@ const UpsertSubscriptionDialog = ({
           <DialogDescription>Insira as informações abaixo</DialogDescription>
         </DialogHeader>
 
-        <SubscriptionForm setIsOpen={setIsOpen} subscription={subscription} />
+        <SubscriptionForm
+          setIsOpen={setIsOpen}
+          subscription={subscription}
+          creditCards={creditCards}
+        />
       </DialogContent>
     </Dialog>
   );

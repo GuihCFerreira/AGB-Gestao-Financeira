@@ -1,18 +1,20 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Navbar from "../_components/navbar";
-import { DataTable } from "../_components/ui/data-table";
 import { ScrollArea } from "../_components/ui/scroll-area";
 import { api } from "../_lib/api";
 import { formatCurrency } from "../_utils/currency";
-import { subscriptionColumns } from "./_columns";
 import AddSubscriptionButton from "./_components/add-subscription-button";
+import SubscriptionsTable from "./_components/subscriptions-table";
 
 const SubscriptionsPage = async () => {
   const { userId } = await auth();
   if (!userId) redirect("/login");
 
-  const subscriptions = await api.getSubscriptions();
+  const [subscriptions, creditCards] = await Promise.all([
+    api.getSubscriptions(),
+    api.getCreditCards(),
+  ]);
   const monthlyTotal = subscriptions
     .filter(({ canceledAt, isEnded }) => !canceledAt && !isEnded)
     .reduce((total, { amount }) => total + amount, 0);
@@ -31,13 +33,12 @@ const SubscriptionsPage = async () => {
               </span>
             </p>
           </div>
-          <AddSubscriptionButton />
+          <AddSubscriptionButton creditCards={creditCards} />
         </div>
         <ScrollArea className="h-full">
-          <DataTable
-            columns={subscriptionColumns}
-            data={subscriptions}
-            emptyMessage="Nenhuma assinatura cadastrada."
+          <SubscriptionsTable
+            subscriptions={subscriptions}
+            creditCards={creditCards}
           />
         </ScrollArea>
       </div>

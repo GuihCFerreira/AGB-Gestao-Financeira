@@ -26,6 +26,7 @@ const claude = {
   day: 10,
   category: "EDUCATION",
   chargeToCreditCard: true,
+  creditCardId: null,
   endDate: null as string | null,
 };
 const edited = { ...claude, name: "Claude Max", amount: 550, day: 20 };

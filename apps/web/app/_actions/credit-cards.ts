@@ -1,0 +1,69 @@
+"use server";
+
+import {
+  type CreditCardForm,
+  creditCardFormSchema,
+  creditCardIdSchema,
+  type PurchaseForm,
+  purchaseFormSchema,
+  purchaseIdSchema,
+  PurchaseScope,
+  purchaseScopeSchema,
+  type UpdatePurchase,
+  updatePurchaseSchema,
+} from "@finance-ai/shared";
+import { revalidatePath } from "next/cache";
+import { api, returnConflict } from "@/app/_lib/api";
+
+const revalidateCreditCards = () => {
+  revalidatePath("/credit-cards");
+  revalidatePath("/subscriptions");
+  revalidatePath("/transactions");
+  revalidatePath("/");
+};
+
+export const createCreditCard = async (params: CreditCardForm) => {
+  const result = await returnConflict(() =>
+    api.createCreditCard(creditCardFormSchema.parse(params)),
+  );
+  revalidateCreditCards();
+  return result;
+};
+
+export const updateCreditCard = async (id: string, params: CreditCardForm) => {
+  const result = await returnConflict(() =>
+    api.updateCreditCard(
+      creditCardIdSchema.parse(id),
+      creditCardFormSchema.parse(params),
+    ),
+  );
+  revalidateCreditCards();
+  return result;
+};
+
+export const createPurchase = async (params: PurchaseForm) => {
+  await api.createPurchase(purchaseFormSchema.parse(params));
+  revalidateCreditCards();
+};
+
+export const updatePurchase = async (id: string, params: UpdatePurchase) => {
+  const result = await returnConflict(() =>
+    api.updatePurchase(
+      purchaseIdSchema.parse(id),
+      updatePurchaseSchema.parse(params),
+    ),
+  );
+  revalidateCreditCards();
+  return result;
+};
+
+export const deletePurchase = async (id: string, scope: PurchaseScope) => {
+  const result = await returnConflict(() =>
+    api.deletePurchase(
+      purchaseIdSchema.parse(id),
+      purchaseScopeSchema.parse({ scope }).scope,
+    ),
+  );
+  revalidateCreditCards();
+  return result;
+};

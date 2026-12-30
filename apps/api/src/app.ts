@@ -5,7 +5,9 @@ import { createAuthenticate } from "./lib/auth";
 import { errorHandler } from "./lib/errors";
 import { aiReportRoutes } from "./modules/ai-reports/routes";
 import { clerkWebhookRoutes } from "./modules/clerk-webhook/routes";
+import { creditCardRoutes } from "./modules/credit-cards/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
+import { purchaseRoutes } from "./modules/purchases/routes";
 import { subscriptionRoutes } from "./modules/subscriptions/routes";
 import { generateTransactions } from "./modules/subscriptions/service";
 import { transactionRoutes } from "./modules/transactions/routes";
@@ -34,6 +36,8 @@ export const buildApp = (context: AppContext) => {
       generateTransactions(context.db, userId),
     );
     privateApp.register(transactionRoutes, context);
+    privateApp.register(creditCardRoutes, context);
+    privateApp.register(purchaseRoutes, context);
     privateApp.register(subscriptionRoutes, context);
     privateApp.register(dashboardRoutes, context);
     privateApp.register(aiReportRoutes, context);

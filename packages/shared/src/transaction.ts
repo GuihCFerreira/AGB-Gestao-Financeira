@@ -76,6 +76,9 @@ export interface Transaction {
   date: string;
   /** Se a data ainda não chegou. Vira `false` sozinho quando ela chega. */
   isPlanned: boolean;
+  /** Preenchidos nos itens de cartão, que só mudam pela tela de Cartões. */
+  creditCardId: string | null;
+  invoiceMonth: string | null;
   createdAt: string;
   updatedAt: string;
 }

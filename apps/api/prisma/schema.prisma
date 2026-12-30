@@ -26,8 +26,50 @@ model Transaction {
   // Pago ou em fatura fechada: ações da assinatura não alteram nem removem.
   isLocked       Boolean       @default(false)
 
+  // Preenchidos só nos itens de cartão de crédito.
+  creditCardId String?
+  creditCard   CreditCard? @relation(fields: [creditCardId], references: [id])
+  invoiceMonth String? // AAAA-MM do vencimento
+  purchaseId   String?
+  purchase     Purchase?   @relation(fields: [purchaseId], references: [id])
+  installment  Int?
+
   @@unique([subscriptionId, referenceMonth])
+  @@unique([purchaseId, installment])
   @@index([userId, date])
+  @@index([creditCardId, invoiceMonth])
+}
+
+model CreditCard {
+  id             String         @id @default(cuid())
+  userId         String
+  name           String
+  institution    String?
+  closingDay     Int
+  dueDay         Int
+  lastAccessedAt DateTime       @default(now())
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  purchases      Purchase[]
+  subscriptions  Subscription[]
+  transactions   Transaction[]
+
+  @@unique([userId, name])
+}
+
+// Cada parcela é uma Transaction, com nome, valor e categoria próprios.
+model Purchase {
+  id           String        @id @default(cuid())
+  userId       String
+  creditCardId String
+  creditCard   CreditCard    @relation(fields: [creditCardId], references: [id])
+  date         String // AAAA-MM-DD
+  installments Int
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+
+  @@index([userId])
 }
 
 model Subscription {
@@ -38,6 +80,9 @@ model Subscription {
   day                Int
   category           TransactionCategory
   chargeToCreditCard Boolean
+  // Só falta, com chargeToCreditCard, enquanto não há nenhum cartão.
+  creditCardId       String?
+  creditCard         CreditCard?         @relation(fields: [creditCardId], references: [id])
   // Último dia (AAAA-MM-DD) em que pode haver cobrança.
   endDate            String?
   canceledAt         DateTime?

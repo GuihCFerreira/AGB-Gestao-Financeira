@@ -13,14 +13,16 @@ export const periodSchema = z.object({ year: yearSchema, month: monthSchema });
 /** Mês de um ano, como `{ year: "2026", month: "02" }`. */
 export type Period = z.infer<typeof periodSchema>;
 
-/** Data de hoje no fuso do app, como `AAAA-MM-DD`. */
-export const getToday = (now = new Date()) =>
+/** Dia, no fuso do app, em que um instante cai, como `AAAA-MM-DD`. */
+export const toDateString = (date: Date) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: APP_TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(now);
+  }).format(date);
+
+export const getToday = (now = new Date()) => toDateString(now);
 
 /** Início do dia, no fuso do app, de uma data `AAAA-MM-DD`. */
 export const startOfDay = (date: string) =>
@@ -37,19 +39,36 @@ export const getCurrentPeriod = (now = new Date()): Period => {
  */
 export const toReferenceMonth = ({ year, month }: Period) => `${year}-${month}`;
 
-export const getNextReferenceMonth = (referenceMonth: string) => {
-  const [year, month] = referenceMonth.split("-");
-  return month === "12"
-    ? `${Number(year) + 1}-01`
-    : `${year}-${String(Number(month) + 1).padStart(2, "0")}`;
+export const referenceMonthSchema = z
+  .string()
+  .regex(/^(19|20)\d{2}-(0[1-9]|1[0-2])$/);
+
+export const addMonths = (referenceMonth: string, months: number) => {
+  const [year, month] = referenceMonth.split("-").map(Number);
+  const total = year! * 12 + month! - 1 + months;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
 };
 
-export const getPreviousReferenceMonth = (referenceMonth: string) => {
-  const [year, month] = referenceMonth.split("-");
-  return month === "01"
-    ? `${Number(year) - 1}-12`
-    : `${year}-${String(Number(month) - 1).padStart(2, "0")}`;
-};
+export const getNextReferenceMonth = (referenceMonth: string) =>
+  addMonths(referenceMonth, 1);
+
+export const getPreviousReferenceMonth = (referenceMonth: string) =>
+  addMonths(referenceMonth, -1);
+
+/** Mês por extenso, como "janeiro de 2027". */
+export const formatReferenceMonth = (referenceMonth: string) =>
+  getChargeDate(referenceMonth, 1).toLocaleDateString("pt-BR", {
+    timeZone: APP_TIME_ZONE,
+    month: "long",
+    year: "numeric",
+  });
+
+/** Data como `AAAA-MM-DD`, dentro de um intervalo razoável de anos. */
+export const dateStringSchema = z.iso
+  .date({ error: "A data é inválida." })
+  .refine((date) => date >= "2000-01-01" && date <= "2099-12-31", {
+    error: "A data é inválida.",
+  });
 
 /** Data da cobrança no mês. Se o dia não existir nele, usa o último. */
 export const getChargeDate = (referenceMonth: string, day: number) => {

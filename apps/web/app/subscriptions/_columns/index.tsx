@@ -1,9 +1,8 @@
-"use client";
-
 import { Badge } from "@/app/_components/ui/badge";
 import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import {
+  type CreditCard,
   formatDate,
   getLastChargeDate,
   type Subscription,
@@ -12,7 +11,9 @@ import { ColumnDef } from "@tanstack/react-table";
 import CancelSubscriptionButton from "../_components/cancel-subscription-button";
 import EditSubscriptionButton from "../_components/edit-subscription-button";
 
-export const subscriptionColumns: ColumnDef<Subscription>[] = [
+export const getSubscriptionColumns = (
+  creditCards: CreditCard[],
+): ColumnDef<Subscription>[] => [
   {
     accessorKey: "name",
     header: "Nome",
@@ -45,7 +46,10 @@ export const subscriptionColumns: ColumnDef<Subscription>[] = [
     accessorKey: "chargeToCreditCard",
     header: "Forma de lançamento",
     cell: ({ row: { original: subscription } }) =>
-      subscription.chargeToCreditCard ? "Cartão de crédito" : "Fora do cartão",
+      subscription.chargeToCreditCard
+        ? (creditCards.find(({ id }) => id === subscription.creditCardId)
+            ?.name ?? "Cartão de crédito")
+        : "Fora do cartão",
   },
   {
     accessorKey: "canceledAt",
@@ -65,7 +69,10 @@ export const subscriptionColumns: ColumnDef<Subscription>[] = [
     cell: ({ row: { original: subscription } }) =>
       !subscription.canceledAt && (
         <div className="space-x-1">
-          <EditSubscriptionButton subscription={subscription} />
+          <EditSubscriptionButton
+            subscription={subscription}
+            creditCards={creditCards}
+          />
           {!subscription.isEnded && (
             <CancelSubscriptionButton subscription={subscription} />
           )}

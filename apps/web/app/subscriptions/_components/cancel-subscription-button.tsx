@@ -8,12 +8,11 @@ import {
 import { BanIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import ScopeDialog from "./scope-dialog";
-
-const CANCEL_SCOPE_OPTIONS = [
-  { scope: SubscriptionScope.CURRENT_AND_NEXT, label: "A partir deste mês" },
-  { scope: SubscriptionScope.NEXT, label: "Somente os próximos" },
-];
+import ScopeDialog from "@/app/_components/scope-dialog";
+import {
+  getCurrentBlockedReason,
+  getCurrentMonthHint,
+} from "./current-transaction";
 
 interface CancelSubscriptionButtonProps {
   subscription: Subscription;
@@ -54,9 +53,15 @@ const CancelSubscriptionButton = ({
         isOpen={dialogIsOpen}
         setIsOpen={setDialogIsOpen}
         title={`Cancelar ${subscription.name} a partir de quando?`}
-        description="Cancelar a partir deste mês também remove o lançamento atual. Uma assinatura cancelada não pode ser reativada."
-        options={CANCEL_SCOPE_OPTIONS}
-        currentTransaction={subscription.currentTransaction}
+        description={`Cancelar a partir deste mês também remove o lançamento atual. Uma assinatura cancelada não pode ser reativada.${getCurrentMonthHint(subscription)}`}
+        options={[
+          {
+            scope: SubscriptionScope.CURRENT_AND_NEXT,
+            label: "A partir deste mês",
+            disabledReason: getCurrentBlockedReason(subscription),
+          },
+          { scope: SubscriptionScope.NEXT, label: "Somente os próximos" },
+        ]}
         onSelect={handleScopeSelect}
       />
     </>

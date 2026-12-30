@@ -258,12 +258,36 @@ describe("webhook do Clerk", () => {
         day: 10,
         category: "OTHER",
         chargeToCreditCard: true,
+        creditCardId: null,
         endDate: null,
       },
     });
+    const card = await app.inject({
+      method: "POST",
+      url: "/credit-cards",
+      headers: alice,
+      payload: { name: "Nubank", institution: null, closingDay: 25, dueDay: 5 },
+    });
+    await app.inject({
+      method: "POST",
+      url: "/purchases",
+      headers: alice,
+      payload: {
+        name: "TV",
+        amount: 100,
+        category: "OTHER",
+        creditCardId: card.json().id,
+        date: "2026-01-10",
+        installments: 2,
+        amountType: "TOTAL",
+      },
+    });
+    expect(await db.purchase.count()).toBe(1);
     expect((await sendUserDeleted(WEBHOOK_SECRET)).statusCode).toBe(200);
     expect(await list()).toEqual([]);
     expect(await db.subscription.count()).toBe(0);
+    expect(await db.purchase.count()).toBe(0);
+    expect(await db.creditCard.count()).toBe(0);
     expect(await list(bob)).toHaveLength(1);
   });
 

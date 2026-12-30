@@ -1,15 +1,17 @@
 import { Button } from "@/app/_components/ui/button";
-import type { Subscription } from "@finance-ai/shared";
+import type { CreditCard, Subscription } from "@finance-ai/shared";
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 import UpsertSubscriptionDialog from "./upsert-subscription-dialog";
 
 interface EditSubscriptionButtonProps {
   subscription: Subscription;
+  creditCards: CreditCard[];
 }
 
 const EditSubscriptionButton = ({
   subscription,
+  creditCards,
 }: EditSubscriptionButtonProps) => {
   const [dialogIsOpen, setDialogIsOpen] = useState(false);
 
@@ -28,6 +30,7 @@ const EditSubscriptionButton = ({
         isOpen={dialogIsOpen}
         setIsOpen={setDialogIsOpen}
         subscription={subscription}
+        creditCards={creditCards}
       />
     </>
   );

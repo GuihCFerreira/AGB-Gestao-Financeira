@@ -33,6 +33,16 @@ const Navbar = () => {
           Transações
         </Link>
         <Link
+          href="/credit-cards"
+          className={
+            pathName === "/credit-cards"
+              ? "text-primary font-bold"
+              : "text-muted-foreground"
+          }
+        >
+          Cartões
+        </Link>
+        <Link
           href="/subscriptions"
           className={
             pathName === "/subscriptions"

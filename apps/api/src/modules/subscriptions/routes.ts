@@ -11,8 +11,8 @@ import { z } from "zod";
 import type { AppContext } from "../../app";
 import {
   cancelSubscription,
-  generateTransactions,
-  getCurrentReferenceMonth,
+  createSubscription,
+  getCurrentTransaction,
   updateSubscription,
 } from "./service";
 
@@ -25,40 +25,40 @@ export const subscriptionRoutes: FastifyPluginAsync<AppContext> = async (
   app.get("/subscriptions", async ({ userId }): Promise<Subscription[]> => {
     const subscriptions = await db.subscription.findMany({
       where: { userId },
-      include: {
-        transactions: {
-          where: { referenceMonth: getCurrentReferenceMonth() },
-          select: { isLocked: true },
-        },
-      },
+      include: { creditCard: true },
       // As ativas vêm primeiro.
       orderBy: [
         { canceledAt: { sort: "desc", nulls: "first" } },
         { day: "asc" },
       ],
     });
-    return subscriptions.map((subscription) => ({
+    const currentTransactions = await Promise.all(
+      subscriptions.map((subscription) =>
+        getCurrentTransaction(db, subscription),
+      ),
+    );
+    return subscriptions.map((subscription, index) => ({
       id: subscription.id,
       name: subscription.name,
       amount: subscription.amount.toNumber(),
       day: subscription.day,
       category: subscription.category,
       chargeToCreditCard: subscription.chargeToCreditCard,
+      creditCardId: subscription.creditCardId,
       endDate: subscription.endDate,
       isEnded: Boolean(
         subscription.endDate && subscription.endDate < getToday(),
       ),
       canceledAt: subscription.canceledAt?.toISOString() ?? null,
-      currentTransaction: subscription.transactions[0] ?? null,
+      currentTransaction: currentTransactions[index]
+        ? { isLocked: currentTransactions[index].isLocked }
+        : null,
     }));
   });
 
   app.post("/subscriptions", async ({ userId, body }, reply) => {
     const data = subscriptionFormSchema.parse(body);
-    const { id } = await db.subscription.create({
-      data: { ...data, userId, nextMonth: getCurrentReferenceMonth() },
-    });
-    await generateTransactions(db, userId);
+    const id = await createSubscription(db, userId, data);
     return reply.code(201).send({ id });
   });
 

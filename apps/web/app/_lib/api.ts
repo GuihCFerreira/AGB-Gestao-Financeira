@@ -4,12 +4,18 @@ import { auth } from "@clerk/nextjs/server";
 import type {
   AiReport,
   CancelSubscription,
+  CreditCard,
+  CreditCardForm,
   Dashboard,
+  Invoice,
   Period,
+  PurchaseForm,
+  PurchaseScope,
   Subscription,
   SubscriptionForm,
   Transaction,
   TransactionForm,
+  UpdatePurchase,
   UpdateSubscription,
 } from "@finance-ai/shared";
 import { getEnv } from "./env";
@@ -22,6 +28,23 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/**
+ * Em produção o Next esconde a mensagem de erros lançados em actions, então os
+ * avisos de conflito (nome repetido, lançamento travado) voltam como valor.
+ */
+export const returnConflict = async <T>(
+  action: () => Promise<T>,
+): Promise<{ data?: T; error?: string }> => {
+  try {
+    return { data: await action() };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+};
 
 /** Chama a API em nome do usuário logado, usando o token de sessão do Clerk. */
 const request = async <T>(
@@ -66,6 +89,25 @@ export const api = {
     request<void>("PUT", `/transactions/${encodeURIComponent(id)}`, body),
   deleteTransaction: (id: string) =>
     request<void>("DELETE", `/transactions/${encodeURIComponent(id)}`),
+  getCreditCards: () => request<CreditCard[]>("GET", "/credit-cards"),
+  createCreditCard: (body: CreditCardForm) =>
+    request<{ id: string }>("POST", "/credit-cards", body),
+  updateCreditCard: (id: string, body: CreditCardForm) =>
+    request<void>("PUT", `/credit-cards/${encodeURIComponent(id)}`, body),
+  getInvoice: (creditCardId: string, month: string) =>
+    request<Invoice>(
+      "GET",
+      `/credit-cards/${encodeURIComponent(creditCardId)}/invoices/${encodeURIComponent(month)}`,
+    ),
+  createPurchase: (body: PurchaseForm) =>
+    request<{ id: string }>("POST", "/purchases", body),
+  updatePurchase: (id: string, body: UpdatePurchase) =>
+    request<void>("PUT", `/purchases/${encodeURIComponent(id)}`, body),
+  deletePurchase: (id: string, scope: PurchaseScope) =>
+    request<void>(
+      "DELETE",
+      `/purchases/${encodeURIComponent(id)}?${new URLSearchParams({ scope })}`,
+    ),
   getSubscriptions: () => request<Subscription[]>("GET", "/subscriptions"),
   createSubscription: (body: SubscriptionForm) =>
     request<{ id: string }>("POST", "/subscriptions", body),

@@ -72,6 +72,14 @@ const TransactionForm = ({
     },
   });
 
+  // Compras no cartão são lançadas na tela de Cartões, para entrar na fatura.
+  // A opção só aparece em transações antigas que já a usavam.
+  const paymentMethodOptions = TRANSACTION_PAYMENT_METHOD_OPTIONS.filter(
+    ({ value }) =>
+      value !== TransactionPaymentMethod.CREDIT_CARD ||
+      value === defaultValues?.paymentMethod,
+  );
+
   const onSubmit = async (data: TransactionFormValues) => {
     try {
       await upsertTransaction(data, transactionId);
@@ -181,7 +189,7 @@ const TransactionForm = ({
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {TRANSACTION_PAYMENT_METHOD_OPTIONS.map((option) => (
+                  {paymentMethodOptions.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>

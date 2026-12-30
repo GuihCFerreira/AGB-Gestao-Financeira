@@ -2,6 +2,9 @@
 
 import { formatDate, Transaction } from "@finance-ai/shared";
 import { ColumnDef } from "@tanstack/react-table";
+import { CreditCardIcon } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/app/_components/ui/button";
 import TransactionTypeBadge from "../_components/type-badge";
 import {
   TRANSACTION_CATEGORY_LABELS,
@@ -58,6 +61,24 @@ export const transactionColumns: ColumnDef<Transaction>[] = [
     accessorKey: "actions",
     header: "",
     cell: ({ row: { original: transaction } }) => {
+      if (transaction.creditCardId) {
+        return (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground"
+            asChild
+          >
+            <Link
+              href={`/credit-cards?card=${transaction.creditCardId}&month=${transaction.invoiceMonth}`}
+              aria-label={`Ver ${transaction.name} na fatura`}
+              title="Ver na fatura"
+            >
+              <CreditCardIcon />
+            </Link>
+          </Button>
+        );
+      }
       return (
         <div className="space-x-1">
           <EditTransactionButton transaction={transaction} />

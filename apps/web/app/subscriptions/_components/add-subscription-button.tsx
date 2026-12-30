@@ -1,11 +1,16 @@
 "use client";
 
 import { Button } from "@/app/_components/ui/button";
+import type { CreditCard } from "@finance-ai/shared";
 import { RepeatIcon } from "lucide-react";
 import { useState } from "react";
 import UpsertSubscriptionDialog from "./upsert-subscription-dialog";
 
-const AddSubscriptionButton = () => {
+interface AddSubscriptionButtonProps {
+  creditCards: CreditCard[];
+}
+
+const AddSubscriptionButton = ({ creditCards }: AddSubscriptionButtonProps) => {
   const [dialogIsOpen, setDialogIsOpen] = useState(false);
 
   return (
@@ -20,6 +25,7 @@ const AddSubscriptionButton = () => {
       <UpsertSubscriptionDialog
         isOpen={dialogIsOpen}
         setIsOpen={setDialogIsOpen}
+        creditCards={creditCards}
       />
     </>
   );
