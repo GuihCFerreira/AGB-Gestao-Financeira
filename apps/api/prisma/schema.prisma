@@ -25,7 +25,8 @@ model Transaction {
   // Preenchidos só nos lançamentos gerados por uma assinatura.
   subscriptionId String?
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
-  referenceMonth String? // AAAA-MM
+  // Mês da cobrança (AAAA-MM). No cartão fica vazio, porque vale o da fatura.
+  referenceMonth String?
 
   // Preenchidos só nos itens de cartão de crédito.
   creditCardId String?
@@ -36,6 +37,7 @@ model Transaction {
   installment  Int?
 
   @@unique([subscriptionId, referenceMonth])
+  @@unique([subscriptionId, creditCardId, invoiceMonth])
   @@unique([purchaseId, installment])
   @@index([userId, date])
   @@index([creditCardId, invoiceMonth])

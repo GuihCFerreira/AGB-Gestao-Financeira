@@ -534,6 +534,97 @@ describe("assinaturas no cartão", () => {
     expect(await getItems(card, "2026-08")).toEqual(["2026-07-20 Claude 110"]);
   });
 
+  // Fecha dia 25: em 01/07, a fatura aberta é a que vence em 05/08. Ela recebe
+  // a cobrança de 28/06 ou a de 10/07, conforme o dia da assinatura.
+  const { CURRENT, CURRENT_AND_NEXT, NEXT: ONLY_NEXT } = SubscriptionScope;
+  it.each([
+    [28, 10, CURRENT, "2026-07-10", "2026-07-28"],
+    [28, 10, CURRENT_AND_NEXT, "2026-07-10", "2026-08-10"],
+    [28, 10, ONLY_NEXT, "2026-06-28", "2026-08-10"],
+    [10, 28, CURRENT, "2026-06-28", "2026-08-10"],
+    [10, 28, CURRENT_AND_NEXT, "2026-06-28", "2026-07-28"],
+    [10, 28, ONLY_NEXT, "2026-07-10", "2026-07-28"],
+  ])(
+    "do dia %i para o %i (%s), cada fatura fica com uma cobrança",
+    async (oldDay, day, scope, current, next) => {
+      setToday("2026-07-01");
+      const card = await createCard();
+      const data = { ...claude, day: oldDay, creditCardId: card };
+      const id = await createWith("/subscriptions", data);
+      const update = { ...data, day, scope };
+      const response = await request("PUT", `/subscriptions/${id}`, update);
+      expect(response.statusCode).toBe(204);
+      expect(await getItems(card, "2026-08")).toEqual([
+        `${current} Claude 110`,
+      ]);
+      expect(await getItems(card, "2026-09")).toEqual([
+        `${next} Claude 110 previsto`,
+      ]);
+
+      // A prevista é gravada quando a fatura dela abre.
+      setToday("2026-07-26");
+      expect(await getItems(card, "2026-08")).toEqual([
+        `${current} Claude 110`,
+      ]);
+      expect(await getItems(card, "2026-09")).toEqual([`${next} Claude 110`]);
+    },
+  );
+
+  it("desfazer a troca do dia volta às cobranças de antes", async () => {
+    setToday("2026-07-01");
+    const card = await createCard();
+    const data = { ...claude, day: 28, creditCardId: card };
+    const id = await createWith("/subscriptions", data);
+    for (const day of [10, 28]) {
+      const update = { ...data, day, scope: CURRENT_AND_NEXT };
+      await request("PUT", `/subscriptions/${id}`, update);
+    }
+    expect(await getItems(card, "2026-08")).toEqual(["2026-06-28 Claude 110"]);
+    expect(await getItems(card, "2026-09")).toEqual([
+      "2026-07-28 Claude 110 previsto",
+    ]);
+  });
+
+  it("ir a outro cartão e voltar não repete a cobrança na fatura", async () => {
+    setToday("2026-07-01");
+    const card = await createCard();
+    const other = await createCard({
+      name: "Inter",
+      closingDay: 5,
+      dueDay: 12,
+    });
+    const data = { ...claude, day: 28, creditCardId: card };
+    const id = await createWith("/subscriptions", data);
+    const url = `/subscriptions/${id}`;
+    await request("PUT", url, {
+      ...data,
+      creditCardId: other,
+      scope: ONLY_NEXT,
+    });
+    await request("PUT", url, { ...data, day: 10, scope: ONLY_NEXT });
+    expect(await getItems(card, "2026-08")).toEqual(["2026-06-28 Claude 110"]);
+    expect(await getItems(card, "2026-09")).toEqual([
+      "2026-08-10 Claude 110 previsto",
+    ]);
+  });
+
+  it("não leva o lançamento a uma fatura que já tem a cobrança", async () => {
+    setToday("2026-07-01");
+    const card = await createCard();
+    const data = { ...claude, day: 28, creditCardId: card };
+    const id = await createWith("/subscriptions", data);
+    const url = `/subscriptions/${id}`;
+    const outside = { ...data, day: 10, chargeToCreditCard: false };
+    await request("PUT", url, { ...outside, scope: ONLY_NEXT });
+    const response = await request("PUT", url, {
+      ...data,
+      day: 10,
+      scope: CURRENT_AND_NEXT,
+    });
+    expect(response.statusCode).toBe(409);
+    expect(await getItems(card, "2026-08")).toEqual(["2026-06-28 Claude 110"]);
+  });
+
   it("passar para o cartão leva o lançamento atual à fatura aberta", async () => {
     const data = { ...claude, chargeToCreditCard: false };
     const id = await createWith("/subscriptions", data);
@@ -598,6 +689,16 @@ describe("assinaturas no cartão", () => {
     expect(await getItems(card, "2026-07")).toHaveLength(2);
     expect(await getItems(card, "2026-08")).toHaveLength(2);
     expect(await getItems(card, "2026-09")).toHaveLength(2);
+  });
+
+  it("ligar ao primeiro cartão mantém uma cobrança por fatura em mês curto", async () => {
+    setToday("2026-02-10");
+    await createWith("/subscriptions", { ...claude, day: 30 });
+    const card = await createCard({ closingDay: 31, dueDay: 8 });
+    expect(await getItems(card, "2026-03")).toEqual(["2026-02-28 Claude 110"]);
+    expect(await getItems(card, "2026-04")).toEqual([
+      "2026-03-30 Claude 110 previsto",
+    ]);
   });
 
   it("exige a escolha do cartão quando já existe algum", async () => {

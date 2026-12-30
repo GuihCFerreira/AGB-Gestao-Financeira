@@ -2,14 +2,13 @@ import {
   type CreditCardForm,
   getClosingDate,
   getDueDate,
-  getInvoiceMonth,
   getInvoiceStatus,
   getOpenInvoiceMonth,
+  getSubscriptionInvoiceMonth,
   type Invoice,
   type InvoicePurchase,
   InvoiceStatus,
   startOfDay,
-  toDateString,
   TransactionPaymentMethod,
 } from "@finance-ai/shared";
 import type { CreditCard, Prisma, PrismaClient } from "@prisma/client";
@@ -55,13 +54,20 @@ const adoptSubscriptions = async (
       creditCardId: null,
       settledOn: null,
     },
+    include: { subscription: true },
   });
-  for (const { id, date } of transactions) {
+  for (const { id, referenceMonth, subscription } of transactions) {
     await tx.transaction.update({
       where: { id },
       data: {
         creditCardId,
-        invoiceMonth: getInvoiceMonth(toDateString(date), card),
+        // Pela regra da assinatura, cada mês cai em uma fatura diferente.
+        invoiceMonth: getSubscriptionInvoiceMonth(
+          referenceMonth!,
+          subscription!.day,
+          card,
+        ),
+        referenceMonth: null,
       },
     });
   }

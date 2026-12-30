@@ -3,12 +3,14 @@ import {
   getChargeDate,
   getCurrentChargeMonth,
   getCurrentPeriod,
+  getMonthDateRange,
   getNextReferenceMonth,
   getOpenInvoiceMonth,
   getSubscriptionInvoiceMonth,
   isChargedIn,
   type SubscriptionForm,
   SubscriptionScope,
+  toDateString,
   toReferenceMonth,
   TransactionPaymentMethod,
   TransactionType,
@@ -47,6 +49,8 @@ const toTransactionData = <Amount>(
     ? TransactionPaymentMethod.CREDIT_CARD
     : TransactionPaymentMethod.OTHER,
   date: getChargeDate(referenceMonth, subscription.day),
+  // A cobrança é única por mês ou, no cartão, por fatura.
+  referenceMonth: card ? null : referenceMonth,
   creditCardId: card?.id ?? null,
   invoiceMonth: card
     ? getSubscriptionInvoiceMonth(referenceMonth, subscription.day, card)
@@ -99,8 +103,9 @@ export const generateTransactions = async (
           ...toTransactionData(subscription, creditCard, referenceMonth),
           userId,
           subscriptionId: id,
-          referenceMonth,
         })),
+        // Depois de trocas de cartão, a fatura aberta já pode ter a cobrança.
+        skipDuplicates: true,
       });
     });
   }
@@ -222,7 +227,16 @@ export const getCurrentTransaction = async (
             creditCardId: creditCard.id,
             invoiceMonth: getOpenInvoiceMonth(creditCard),
           }
-        : { referenceMonth: getCurrentReferenceMonth() }),
+        : {
+            OR: [
+              { referenceMonth: getCurrentReferenceMonth() },
+              // Quem saiu do cartão pode ter a deste mês em uma fatura.
+              {
+                creditCardId: { not: null },
+                date: getMonthDateRange(getCurrentPeriod()),
+              },
+            ],
+          }),
     },
     include: { creditCard: true },
     orderBy: { date: "desc" },
@@ -238,24 +252,52 @@ export const getCurrentTransaction = async (
     : transaction.settledOn !== null;
   return {
     id: transaction.id,
-    referenceMonth: transaction.referenceMonth!,
+    chargeMonth:
+      transaction.referenceMonth ?? toDateString(transaction.date).slice(0, 7),
     creditCardId: transaction.creditCardId,
     isLocked,
   };
 };
 
-const getEditableTransaction = async (
-  tx: Prisma.TransactionClient,
-  subscription: SubscriptionWithCard,
-) => {
-  const transaction = await getCurrentTransaction(tx, subscription);
+type CurrentTransaction = Awaited<ReturnType<typeof getCurrentTransaction>>;
+
+const assertIsEditable: (
+  transaction: CurrentTransaction,
+) => asserts transaction is NonNullable<CurrentTransaction> = (transaction) => {
   if (!transaction || transaction.isLocked) {
     throw new HttpError(
       409,
       "O lançamento deste mês não existe ou está travado. Altere somente os próximos.",
     );
   }
-  return transaction;
+};
+
+/** Impede que o lançamento vá para um mês ou fatura que já tem a cobrança. */
+const assertIsOnlyCharge = async (
+  tx: Prisma.TransactionClient,
+  subscriptionId: string,
+  id: string,
+  {
+    referenceMonth,
+    creditCardId,
+    invoiceMonth,
+  }: ReturnType<typeof toTransactionData>,
+) => {
+  const count = await tx.transaction.count({
+    where: {
+      subscriptionId,
+      id: { not: id },
+      referenceMonth,
+      creditCardId,
+      invoiceMonth,
+    },
+  });
+  if (count > 0) {
+    throw new HttpError(
+      409,
+      "Já há uma cobrança desta assinatura nesse mês ou fatura. Altere somente os próximos.",
+    );
+  }
 };
 
 export const updateSubscription = (
@@ -276,16 +318,22 @@ export const updateSubscription = (
         "A data da última cobrança vale para a assinatura toda, não só para este mês.",
       );
     }
+    const current = await getCurrentTransaction(tx, subscription);
     let { nextMonth } = subscription;
-    if (scope !== SubscriptionScope.NEXT) {
-      const current = await getEditableTransaction(tx, subscription);
-      const where = { id: current.id };
-      // Com outro dia ou cartão, a cobrança da fatura aberta pode ser a do mês
-      // seguinte. Ela substitui a atual, para a fatura não receber as duas.
-      const newMonth = getCurrentChargeMonth(data.day, card);
-      const month =
-        newMonth > current.referenceMonth ? newMonth : current.referenceMonth;
+    // Mês da cobrança atual pela nova regra.
+    let month = getCurrentChargeMonth(data.day, card);
+    if (card && current && card.id === subscription.creditCardId) {
+      // No mesmo cartão, a fatura aberta continua com uma única cobrança, e a
+      // próxima é a da fatura seguinte, mesmo que o novo dia passe do fechamento.
+      nextMonth = getNextReferenceMonth(month);
+    } else if (scope !== SubscriptionScope.NEXT) {
+      if (current && current.chargeMonth > month) month = current.chargeMonth;
       if (nextMonth <= month) nextMonth = getNextReferenceMonth(month);
+    }
+
+    if (scope !== SubscriptionScope.NEXT) {
+      assertIsEditable(current);
+      const where = { id: current.id };
 
       // Se a nova regra termina antes desta cobrança, ela deixa de existir.
       const removesCurrent =
@@ -294,10 +342,9 @@ export const updateSubscription = (
       if (removesCurrent) {
         await tx.transaction.delete({ where });
       } else {
-        await tx.transaction.update({
-          where,
-          data: toTransactionData(data, card, month),
-        });
+        const charge = toTransactionData(data, card, month);
+        await assertIsOnlyCharge(tx, id, current.id, charge);
+        await tx.transaction.update({ where, data: charge });
       }
       if (current.creditCardId) {
         await assertInvoicesCoverPayments(tx, [current.creditCardId]);
@@ -320,7 +367,8 @@ export const cancelSubscription = (
   db.$transaction(async (tx) => {
     const subscription = await getActiveSubscription(tx, id, userId);
     if (scope === SubscriptionScope.CURRENT_AND_NEXT) {
-      const current = await getEditableTransaction(tx, subscription);
+      const current = await getCurrentTransaction(tx, subscription);
+      assertIsEditable(current);
       await tx.transaction.delete({ where: { id: current.id } });
       if (current.creditCardId) {
         await assertInvoicesCoverPayments(tx, [current.creditCardId]);
