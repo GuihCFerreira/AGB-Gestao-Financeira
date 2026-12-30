@@ -120,3 +120,17 @@ export const payInvoice = (
     });
     return payment.id;
   });
+
+/** Desfaz um pagamento: o valor volta a ficar em aberto na fatura. */
+export const undoInvoicePayment = async (
+  db: PrismaClient,
+  userId: string,
+  creditCardId: string,
+  invoiceMonth: string,
+  id: string,
+) => {
+  const { count } = await db.invoicePayment.deleteMany({
+    where: { id, userId, creditCardId, invoiceMonth },
+  });
+  if (count === 0) throw new HttpError(404, "Pagamento não encontrado");
+};

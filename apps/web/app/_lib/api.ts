@@ -97,6 +97,8 @@ export const api = {
     request<{ id: string }>("POST", "/credit-cards", body),
   updateCreditCard: (id: string, body: CreditCardForm) =>
     request<void>("PUT", `/credit-cards/${encodeURIComponent(id)}`, body),
+  deleteCreditCard: (id: string) =>
+    request<void>("DELETE", `/credit-cards/${encodeURIComponent(id)}`),
   getInvoice: (creditCardId: string, month: string) =>
     request<Invoice>(
       "GET",
@@ -107,6 +109,11 @@ export const api = {
       "POST",
       `/credit-cards/${encodeURIComponent(creditCardId)}/invoices/${encodeURIComponent(month)}/payments`,
       body,
+    ),
+  undoInvoicePayment: (creditCardId: string, month: string, id: string) =>
+    request<void>(
+      "DELETE",
+      `/credit-cards/${encodeURIComponent(creditCardId)}/invoices/${encodeURIComponent(month)}/payments/${encodeURIComponent(id)}`,
     ),
   createPurchase: (body: PurchaseForm) =>
     request<{ id: string }>("POST", "/purchases", body),

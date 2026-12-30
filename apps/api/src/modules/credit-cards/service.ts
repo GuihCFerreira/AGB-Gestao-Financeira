@@ -5,6 +5,7 @@ import {
   getInvoiceStatus,
   getOpenInvoiceMonth,
   getSubscriptionInvoiceMonth,
+  getToday,
   type Invoice,
   type InvoicePurchase,
   InvoiceStatus,
@@ -110,6 +111,41 @@ export const updateCreditCard = (
       );
     }
     await tx.creditCard.update({ where: { id }, data });
+  });
+
+/**
+ * Exclui um cartão sem lançamentos. As assinaturas canceladas ou encerradas que
+ * eram dele continuam no histórico, sem cartão.
+ */
+export const deleteCreditCard = (
+  db: PrismaClient,
+  userId: string,
+  id: string,
+) =>
+  db.$transaction(async (tx) => {
+    // Segura o cartão, para ele não receber nada entre a conferência e a exclusão.
+    await tx.$queryRaw`SELECT "id" FROM "CreditCard" WHERE "id" = ${id} FOR UPDATE`;
+    await getCreditCard(tx, userId, id);
+    if ((await tx.transaction.count({ where: { creditCardId: id } })) > 0) {
+      throw new HttpError(
+        409,
+        "O cartão tem lançamentos, então não pode ser excluído.",
+      );
+    }
+    const activeSubscriptions = await tx.subscription.count({
+      where: {
+        creditCardId: id,
+        canceledAt: null,
+        OR: [{ endDate: null }, { endDate: { gte: getToday() } }],
+      },
+    });
+    if (activeSubscriptions > 0) {
+      throw new HttpError(
+        409,
+        "O cartão tem assinaturas ativas. Troque o cartão delas ou cancele antes de excluir.",
+      );
+    }
+    await tx.creditCard.delete({ where: { id } });
   });
 
 const invoiceTransactionInclude = {

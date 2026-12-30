@@ -154,6 +154,72 @@ describe("cartões", () => {
     },
   );
 
+  describe("exclusão", () => {
+    const deleteCard = async (id: string, userId = USER_ID) => {
+      const url = `/credit-cards/${id}`;
+      return (await request("DELETE", url, undefined, userId)).statusCode;
+    };
+    const createSubscription = (creditCardId: string, overrides = {}) =>
+      createWith("/subscriptions", { ...claude, creditCardId, ...overrides });
+
+    it("exclui um cartão sem lançamentos e mantém os outros", async () => {
+      const card = await createCard();
+      const other = await createCard({ name: "Inter" });
+      expect(await deleteCard(card)).toBe(204);
+      expect(await listCards()).toMatchObject([{ id: other }]);
+      expect(await deleteCard(card)).toBe(404);
+    });
+
+    it("não exclui o cartão de outra pessoa", async () => {
+      const card = await createCard();
+      expect(await deleteCard(card, "user_bob")).toBe(404);
+      expect(await listCards()).toHaveLength(1);
+    });
+
+    it("com lançamentos, só exclui depois que eles saem", async () => {
+      const card = await createCard();
+      const purchase = await createPurchase(card);
+      expect(await deleteCard(card)).toBe(409);
+      await request("DELETE", `/purchases/${purchase}?scope=${ALL}`);
+      expect(await deleteCard(card)).toBe(204);
+    });
+
+    it("com assinatura ativa, só exclui depois que ela sai", async () => {
+      const card = await createCard();
+      const inter = await createCard({ name: "Inter" });
+      const id = await createSubscription(inter);
+      // A cobrança atual fica no Inter, e só as próximas vão para o Nubank.
+      const url = `/subscriptions/${id}`;
+      const change = { ...claude, creditCardId: card, scope: "NEXT" };
+      expect((await request("PUT", url, change)).statusCode).toBe(204);
+      expect(await deleteCard(card)).toBe(409);
+
+      await request("POST", `${url}/cancel`, { scope: "NEXT" });
+      expect(await deleteCard(card)).toBe(204);
+      const subscriptions = (await request("GET", "/subscriptions")).json<
+        Subscription[]
+      >();
+      expect(subscriptions).toMatchObject([{ id, creditCardId: null }]);
+      expect((await getInvoice(inter, "2026-07")).total).toBe(110);
+    });
+
+    it("não deixa compra sem cartão em um uso simultâneo", async () => {
+      for (let round = 0; round < 10; round++) {
+        const id = await createCard({ name: `Cartão ${round}` });
+        await Promise.all([
+          deleteCard(id),
+          request("POST", "/purchases", { ...tv, creditCardId: id }),
+        ]);
+      }
+      const cards = await listCards();
+      expect(cards.every(({ hasTransactions }) => hasTransactions)).toBe(true);
+      expect(
+        await db.transaction.count({ where: { creditCardId: null } }),
+      ).toBe(0);
+      expect(await db.purchase.count()).toBe(cards.length);
+    });
+  });
+
   it("não expõe nem altera dados de outra pessoa", async () => {
     const card = await createCard();
     const purchase = await createPurchase(card);

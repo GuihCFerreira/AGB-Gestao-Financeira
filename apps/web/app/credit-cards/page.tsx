@@ -15,6 +15,7 @@ import AddPurchaseButton from "./_components/add-purchase-button";
 import CreditCardDialog from "./_components/credit-card-dialog";
 import CreditCardForm from "./_components/credit-card-form";
 import CreditCardSelect from "./_components/credit-card-select";
+import DeleteCreditCardButton from "./_components/delete-credit-card-button";
 import InvoiceSummary from "./_components/invoice-summary";
 import InvoiceTable from "./_components/invoice-table";
 
@@ -65,6 +66,9 @@ const CreditCardsPage = async ({ searchParams }: CreditCardsPageProps) => {
           <div className="flex items-center gap-1">
             <h1 className="text-2xl font-bold">{creditCard.name}</h1>
             <CreditCardDialog key={creditCard.id} creditCard={creditCard} />
+            {!creditCard.hasTransactions && (
+              <DeleteCreditCardButton creditCard={creditCard} />
+            )}
           </div>
           {creditCard.institution && (
             <p className="text-muted-foreground text-sm">

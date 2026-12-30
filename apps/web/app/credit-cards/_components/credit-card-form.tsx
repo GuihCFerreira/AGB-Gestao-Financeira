@@ -145,7 +145,7 @@ const CreditCardForm = ({ creditCard, onSaved }: CreditCardFormProps) => {
           </div>
           <p className="text-muted-foreground text-sm">
             {creditCard?.hasTransactions
-              ? "O cartão já tem lançamentos, então os dias não podem mudar."
+              ? "O cartão já tem lançamentos, então os dias não podem mudar e ele não pode ser excluído."
               : "Depois do primeiro lançamento, os dias não podem mais mudar."}
           </p>
         </div>

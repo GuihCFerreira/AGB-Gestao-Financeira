@@ -119,9 +119,6 @@ const PaymentForm = ({
             </FormItem>
           )}
         />
-        <p className="text-muted-foreground text-sm">
-          Confira antes de confirmar: um pagamento não pode ser desfeito.
-        </p>
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="outline">Cancelar</Button>

@@ -250,6 +250,77 @@ describe("pagamento da fatura", () => {
   });
 });
 
+describe("desfazer pagamento", () => {
+  const undo = async (
+    cardId: string,
+    index: number,
+    { month = "2026-07", userId = USER_ID } = {},
+  ) => {
+    const { id } = (await getInvoice(cardId)).payments[index]!;
+    const url = `/credit-cards/${cardId}/invoices/${month}/payments/${id}`;
+    return (await request("DELETE", url, undefined, userId)).statusCode;
+  };
+
+  it("volta o valor para o saldo real e para o em aberto", async () => {
+    const card = await createCard();
+    await createTransaction();
+    await createPurchase(card);
+    const before = await getBalances();
+    await pay(card, 200);
+    await pay(card, 800);
+    const { totalExpensePerCategory } = await getDashboard();
+
+    expect(await undo(card, 1)).toBe(204);
+    expect(await getInvoice(card)).toMatchObject({
+      paidTotal: 200,
+      openTotal: 800,
+      payments: [{ amount: 200 }],
+    });
+    expect(await getEntries()).toEqual(
+      expect.arrayContaining(["PENDING 800", "SETTLED 200"]),
+    );
+
+    expect(await undo(card, 0)).toBe(204);
+    expect(await getBalances()).toEqual(before);
+    expect((await getDashboard()).totalExpensePerCategory).toEqual(
+      totalExpensePerCategory,
+    );
+  });
+
+  it("destrava a fatura aberta e deixa pagar o valor certo", async () => {
+    const card = await createCard();
+    const id = await createPurchase(card);
+    await pay(card, 1000);
+    const url = `/purchases/${id}?scope=${PurchaseScope.ALL}`;
+    expect((await request("DELETE", url)).statusCode).toBe(409);
+
+    expect(await undo(card, 0)).toBe(204);
+    expect(await pay(card, 100)).toBe(201);
+    expect(await undo(card, 0)).toBe(204);
+    expect((await request("DELETE", url)).statusCode).toBe(204);
+  });
+
+  it("em uma fatura fechada, as compras continuam travadas", async () => {
+    const card = await createCard();
+    const id = await createPurchase(card);
+    setToday("2026-07-04");
+    await pay(card, 1000, { date: "2026-07-03" });
+    expect(await undo(card, 0)).toBe(204);
+    expect((await getInvoice(card)).openTotal).toBe(1000);
+    const url = `/purchases/${id}?scope=${PurchaseScope.ALL}`;
+    expect((await request("DELETE", url)).statusCode).toBe(409);
+  });
+
+  it("não desfaz o de outra pessoa nem pela fatura errada", async () => {
+    const card = await createCard();
+    await createPurchase(card);
+    await pay(card, 200);
+    expect(await undo(card, 0, { userId: "user_bob" })).toBe(404);
+    expect(await undo(card, 0, { month: "2026-08" })).toBe(404);
+    expect((await getInvoice(card)).paidTotal).toBe(200);
+  });
+});
+
 describe("fatura totalmente paga", () => {
   it("não deixa mudar nem excluir a compra", async () => {
     const card = await createCard();

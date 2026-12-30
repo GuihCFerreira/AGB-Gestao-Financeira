@@ -15,6 +15,7 @@ import {
 } from "@finance-ai/shared";
 import Link from "next/link";
 import PayInvoiceButton from "./pay-invoice-button";
+import UndoPaymentButton from "./undo-payment-button";
 
 const STATUS_BADGES = {
   [InvoiceStatus.CLOSED]: {
@@ -92,14 +93,22 @@ const InvoiceSummary = ({ creditCard, invoice }: InvoiceSummaryProps) => {
         </div>
       </div>
       {payments.length > 0 && (
-        <div className="flex flex-wrap gap-x-6 gap-y-1 border-t pt-4 text-sm sm:px-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t pt-4 text-sm sm:px-3">
           <p className="text-muted-foreground">
             Pago: {formatCurrency(paidTotal)}
           </p>
-          {payments.map(({ id, amount, date }) => (
-            <p key={id}>
-              {formatDate(startOfDay(date))} · {formatCurrency(amount)}
-            </p>
+          {payments.map((payment) => (
+            <div key={payment.id} className="flex items-center gap-1">
+              <p>
+                {formatDate(startOfDay(payment.date))} ·{" "}
+                {formatCurrency(payment.amount)}
+              </p>
+              <UndoPaymentButton
+                creditCardId={creditCard.id}
+                month={month}
+                payment={payment}
+              />
+            </div>
           ))}
         </div>
       )}

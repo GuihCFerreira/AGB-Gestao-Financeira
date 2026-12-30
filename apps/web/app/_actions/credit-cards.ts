@@ -6,6 +6,7 @@ import {
   creditCardIdSchema,
   type InvoicePaymentForm,
   invoicePaymentFormSchema,
+  invoicePaymentIdSchema,
   type PurchaseForm,
   purchaseFormSchema,
   purchaseIdSchema,
@@ -44,6 +45,14 @@ export const updateCreditCard = async (id: string, params: CreditCardForm) => {
   return result;
 };
 
+export const deleteCreditCard = async (id: string) => {
+  const result = await returnConflict(() =>
+    api.deleteCreditCard(creditCardIdSchema.parse(id)),
+  );
+  revalidateCreditCards();
+  return result;
+};
+
 export const payInvoice = async (
   creditCardId: string,
   month: string,
@@ -58,6 +67,19 @@ export const payInvoice = async (
   );
   revalidateCreditCards();
   return result;
+};
+
+export const undoInvoicePayment = async (
+  creditCardId: string,
+  month: string,
+  id: string,
+) => {
+  await api.undoInvoicePayment(
+    creditCardIdSchema.parse(creditCardId),
+    referenceMonthSchema.parse(month),
+    invoicePaymentIdSchema.parse(id),
+  );
+  revalidateCreditCards();
 };
 
 export const createPurchase = async (params: PurchaseForm) => {

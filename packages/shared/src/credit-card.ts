@@ -44,7 +44,7 @@ export interface CreditCard {
   institution: string | null;
   closingDay: number;
   dueDay: number;
-  /** Com lançamentos, os dias de fechamento e vencimento não mudam mais. */
+  /** Com lançamentos, os dias não mudam mais e o cartão não pode ser excluído. */
   hasTransactions: boolean;
 }
 
@@ -189,6 +189,8 @@ export const invoicePaymentFormSchema = z.object({
   }),
 });
 export type InvoicePaymentForm = z.infer<typeof invoicePaymentFormSchema>;
+
+export const invoicePaymentIdSchema = z.cuid();
 
 export interface InvoicePayment {
   id: string;
