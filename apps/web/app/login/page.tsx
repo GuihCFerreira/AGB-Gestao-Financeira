@@ -1,12 +1,10 @@
-import { SignIn } from "@clerk/nextjs";
+import { Button } from "@/app/_components/ui/button";
+import { SignInButton } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
-import { Loader2Icon } from "lucide-react";
+import { LogInIcon } from "lucide-react";
 import Image from "next/image";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 
-// Rota "catch-all" porque o Clerk usa subcaminhos de /login para as etapas do
-// login, como o código por e-mail e o retorno do Google.
 const LoginPage = async () => {
   const { userId } = await auth();
   if (userId) redirect("/");
@@ -28,13 +26,12 @@ const LoginPage = async () => {
             para monitorar suas movimentações, e oferecer insights
             personalizados, facilitando o controle do seu orçamento.
           </p>
-          <Suspense>
-            <SignIn
-              path="/login"
-              withSignUp
-              fallback={<Loader2Icon className="animate-spin" />}
-            />
-          </Suspense>
+          <SignInButton>
+            <Button variant="outline" className="w-full">
+              <LogInIcon className="mr-2" />
+              Fazer login ou criar conta
+            </Button>
+          </SignInButton>
         </div>
       </div>
 

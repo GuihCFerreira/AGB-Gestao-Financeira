@@ -36,7 +36,7 @@ export default function RootLayout({
             theme: dark,
           }}
           localization={ptBR}
-          signInUrl="/login"
+          signInUrl="/sign-in"
           signInFallbackRedirectUrl="/"
           signUpFallbackRedirectUrl="/"
           afterSignOutUrl="/login"

@@ -34,7 +34,7 @@ O frontend abre em [http://localhost:3001](http://localhost:3001) e a API em [ht
 
 ## Autenticação
 
-O login usa o Clerk e fica em `/login`, com entrada pelo Google ou por e-mail.
+O login usa o Clerk. O botão da tela inicial (`/login`) leva para `/sign-in`, com entrada pelo Google ou por e-mail.
 
 1. O Clerk cria a sessão no navegador.
 2. O servidor do Next lê a sessão e chama a API com `Authorization: Bearer <token>`. O navegador não fala direto com a API.
