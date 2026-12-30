@@ -4,5 +4,6 @@ export * from "./dashboard";
 export * from "./date";
 export * from "./money";
 export * from "./purchase";
+export * from "./receivable";
 export * from "./subscription";
 export * from "./transaction";

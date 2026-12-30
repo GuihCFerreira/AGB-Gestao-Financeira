@@ -136,6 +136,8 @@ export interface Transaction {
   /** Preenchidos nos itens de cartão, que só mudam pela tela de Cartões. */
   creditCardId: string | null;
   invoiceMonth: string | null;
+  /** Conta a receber que gerou este depósito. Só muda pela tela A receber. */
+  receivableId: string | null;
   createdAt: string;
   updatedAt: string;
 }

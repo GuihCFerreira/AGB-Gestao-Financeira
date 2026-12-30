@@ -12,6 +12,13 @@ import type {
   Period,
   PurchaseForm,
   PurchaseScope,
+  Receivable,
+  ReceivableDepositMode,
+  ReceivableExpense,
+  ReceivableForm,
+  ReceivableImpact,
+  ReceivablePayment,
+  ReceivableUpdate,
   Subscription,
   SubscriptionForm,
   Transaction,
@@ -25,6 +32,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Vem quando a mudança em uma despesa afeta uma conta a receber. */
+    readonly receivableImpact?: ReceivableImpact,
   ) {
     super(message);
   }
@@ -36,12 +45,17 @@ export class ApiError extends Error {
  */
 export const returnConflict = async <T>(
   action: () => Promise<T>,
-): Promise<{ data?: T; error?: string }> => {
+): Promise<{
+  data?: T;
+  error?: string;
+  receivableImpact?: ReceivableImpact;
+}> => {
   try {
     return { data: await action() };
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
-      return { error: error.message };
+      const { message, receivableImpact } = error;
+      return { error: message, receivableImpact };
     }
     throw error;
   }
@@ -72,10 +86,25 @@ const request = async <T>(
     throw new ApiError(
       response.status,
       payload?.error ?? `A API respondeu com status ${response.status}`,
+      payload?.receivableImpact,
     );
   }
   return response.status === 204 ? (undefined as T) : response.json();
 };
+
+/** Leva a escolha do que fazer com a conta a receber que usa a despesa. */
+const withReceivableUpdate = (
+  path: string,
+  receivableUpdate?: ReceivableUpdate,
+) =>
+  receivableUpdate
+    ? `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ receivableUpdate })}`
+    : path;
+
+const getReceivablePath = (id: string) =>
+  `/receivables/${encodeURIComponent(id)}`;
+const getPersonPath = (id: string, personId: string) =>
+  `${getReceivablePath(id)}/people/${encodeURIComponent(personId)}`;
 
 export const api = {
   getDashboard: ({ year, month }: Period) =>
@@ -86,8 +115,19 @@ export const api = {
   getTransactions: () => request<Transaction[]>("GET", "/transactions"),
   createTransaction: (body: TransactionForm) =>
     request<Transaction>("POST", "/transactions", body),
-  updateTransaction: (id: string, body: TransactionForm) =>
-    request<void>("PUT", `/transactions/${encodeURIComponent(id)}`, body),
+  updateTransaction: (
+    id: string,
+    body: TransactionForm,
+    receivableUpdate?: ReceivableUpdate,
+  ) =>
+    request<void>(
+      "PUT",
+      withReceivableUpdate(
+        `/transactions/${encodeURIComponent(id)}`,
+        receivableUpdate,
+      ),
+      body,
+    ),
   settleTransaction: (id: string) =>
     request<void>("POST", `/transactions/${encodeURIComponent(id)}/settle`),
   deleteTransaction: (id: string) =>
@@ -117,23 +157,76 @@ export const api = {
     ),
   createPurchase: (body: PurchaseForm) =>
     request<{ id: string }>("POST", "/purchases", body),
-  updatePurchase: (id: string, body: UpdatePurchase) =>
-    request<void>("PUT", `/purchases/${encodeURIComponent(id)}`, body),
-  deletePurchase: (id: string, scope: PurchaseScope) =>
+  updatePurchase: (
+    id: string,
+    body: UpdatePurchase,
+    receivableUpdate?: ReceivableUpdate,
+  ) =>
+    request<void>(
+      "PUT",
+      withReceivableUpdate(
+        `/purchases/${encodeURIComponent(id)}`,
+        receivableUpdate,
+      ),
+      body,
+    ),
+  deletePurchase: (
+    id: string,
+    scope: PurchaseScope,
+    receivableUpdate?: ReceivableUpdate,
+  ) =>
     request<void>(
       "DELETE",
-      `/purchases/${encodeURIComponent(id)}?${new URLSearchParams({ scope })}`,
+      withReceivableUpdate(
+        `/purchases/${encodeURIComponent(id)}?${new URLSearchParams({ scope })}`,
+        receivableUpdate,
+      ),
     ),
   getSubscriptions: () => request<Subscription[]>("GET", "/subscriptions"),
   createSubscription: (body: SubscriptionForm) =>
     request<{ id: string }>("POST", "/subscriptions", body),
-  updateSubscription: (id: string, body: UpdateSubscription) =>
-    request<void>("PUT", `/subscriptions/${encodeURIComponent(id)}`, body),
+  updateSubscription: (
+    id: string,
+    body: UpdateSubscription,
+    receivableUpdate?: ReceivableUpdate,
+  ) =>
+    request<void>(
+      "PUT",
+      withReceivableUpdate(
+        `/subscriptions/${encodeURIComponent(id)}`,
+        receivableUpdate,
+      ),
+      body,
+    ),
   cancelSubscription: (id: string, body: CancelSubscription) =>
     request<void>(
       "POST",
       `/subscriptions/${encodeURIComponent(id)}/cancel`,
       body,
+    ),
+  getReceivables: () => request<Receivable[]>("GET", "/receivables"),
+  getReceivable: (id: string) =>
+    request<Receivable>("GET", getReceivablePath(id)),
+  getLinkableExpenses: () =>
+    request<ReceivableExpense[]>("GET", "/receivables/expenses"),
+  createReceivable: (body: ReceivableForm) =>
+    request<{ id: string }>("POST", "/receivables", body),
+  updateReceivable: (id: string, body: ReceivableForm) =>
+    request<void>("PUT", getReceivablePath(id), body),
+  deleteReceivable: (id: string) =>
+    request<void>("DELETE", getReceivablePath(id)),
+  removeReceivablePerson: (id: string, personId: string) =>
+    request<void>("DELETE", getPersonPath(id, personId)),
+  markPersonAsPaid: (id: string, personId: string, body: ReceivablePayment) =>
+    request<void>("POST", `${getPersonPath(id, personId)}/payment`, body),
+  unmarkPersonAsPaid: (id: string, personId: string) =>
+    request<void>("DELETE", `${getPersonPath(id, personId)}/payment`),
+  depositReceivable: (id: string, mode: ReceivableDepositMode) =>
+    request<void>("POST", `${getReceivablePath(id)}/deposits`, { mode }),
+  undoReceivableDeposit: (id: string, depositId: string) =>
+    request<void>(
+      "DELETE",
+      `${getReceivablePath(id)}/deposits/${encodeURIComponent(depositId)}`,
     ),
   createAiReport: (period: Period) =>
     request<AiReport>("POST", "/ai-reports", period),

@@ -70,6 +70,12 @@ export const dateStringSchema = z.iso
     error: "A data é inválida.",
   });
 
+/** Data de algo que já aconteceu, como um pagamento. */
+export const pastDateSchema = dateStringSchema.refine(
+  (date) => date <= getToday(),
+  { error: "A data não pode ser futura." },
+);
+
 /** Data da cobrança no mês. Se o dia não existir nele, usa o último. */
 export const getChargeDate = (referenceMonth: string, day: number) => {
   const [year, month] = referenceMonth.split("-").map(Number);

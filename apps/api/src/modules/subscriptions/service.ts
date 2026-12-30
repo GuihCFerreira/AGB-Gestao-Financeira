@@ -8,6 +8,8 @@ import {
   getOpenInvoiceMonth,
   getSubscriptionInvoiceMonth,
   isChargedIn,
+  ReceivableExpenseType,
+  type ReceivableUpdate,
   type SubscriptionForm,
   SubscriptionScope,
   toDateString,
@@ -27,6 +29,10 @@ import {
   assertInvoicesCoverPayments,
   getInvoiceLock,
 } from "../credit-cards/invoices";
+import {
+  assertExpenseIsNotLinked,
+  changeExpense,
+} from "../receivables/linked-expense";
 
 type SubscriptionWithCard = Subscription & { creditCard: CreditCard | null };
 
@@ -305,6 +311,7 @@ export const updateSubscription = (
   userId: string,
   id: string,
   { scope, ...data }: UpdateSubscription,
+  receivableUpdate?: ReceivableUpdate,
 ) =>
   db.$transaction(async (tx) => {
     const subscription = await getActiveSubscription(tx, id, userId);
@@ -334,17 +341,21 @@ export const updateSubscription = (
     if (scope !== SubscriptionScope.NEXT) {
       assertIsEditable(current);
       const where = { id: current.id };
+      const link = { type: ReceivableExpenseType.TRANSACTION, id: current.id };
 
       // Se a nova regra termina antes desta cobrança, ela deixa de existir.
       const removesCurrent =
         scope === SubscriptionScope.CURRENT_AND_NEXT &&
         !isChargedIn(month, data);
       if (removesCurrent) {
+        await assertExpenseIsNotLinked(tx, link);
         await tx.transaction.delete({ where });
       } else {
         const charge = toTransactionData(data, card, month);
         await assertIsOnlyCharge(tx, id, current.id, charge);
-        await tx.transaction.update({ where, data: charge });
+        await changeExpense(tx, userId, link, receivableUpdate, () =>
+          tx.transaction.update({ where, data: charge }),
+        );
       }
       if (current.creditCardId) {
         await assertInvoicesCoverPayments(tx, [current.creditCardId]);
@@ -369,6 +380,10 @@ export const cancelSubscription = (
     if (scope === SubscriptionScope.CURRENT_AND_NEXT) {
       const current = await getCurrentTransaction(tx, subscription);
       assertIsEditable(current);
+      await assertExpenseIsNotLinked(tx, {
+        type: ReceivableExpenseType.TRANSACTION,
+        id: current.id,
+      });
       await tx.transaction.delete({ where: { id: current.id } });
       if (current.creditCardId) {
         await assertInvoicesCoverPayments(tx, [current.creditCardId]);

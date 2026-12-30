@@ -1,30 +1,40 @@
 "use server";
 
 import {
+  type ReceivableUpdate,
+  receivableUpdateQuerySchema,
   type TransactionForm,
   transactionFormSchema,
   transactionIdSchema,
 } from "@finance-ai/shared";
 import { revalidatePath } from "next/cache";
-import { api } from "@/app/_lib/api";
+import { api, returnConflict } from "@/app/_lib/api";
 
 const revalidateTransactions = () => {
   revalidatePath("/transactions");
   revalidatePath("/subscriptions");
+  revalidatePath("/receivables", "layout");
   revalidatePath("/");
 };
 
 export const upsertTransaction = async (
   params: TransactionForm,
   transactionId?: string,
+  receivableUpdate?: ReceivableUpdate,
 ) => {
   const data = transactionFormSchema.parse(params);
-  if (transactionId) {
-    await api.updateTransaction(transactionIdSchema.parse(transactionId), data);
-  } else {
-    await api.createTransaction(data);
-  }
+  const { error, receivableImpact } = await returnConflict<unknown>(() =>
+    transactionId
+      ? api.updateTransaction(
+          transactionIdSchema.parse(transactionId),
+          data,
+          receivableUpdateQuerySchema.parse({ receivableUpdate })
+            .receivableUpdate,
+        )
+      : api.createTransaction(data),
+  );
   revalidateTransactions();
+  return { error, receivableImpact };
 };
 
 export const settleTransaction = async (transactionId: string) => {
@@ -33,6 +43,9 @@ export const settleTransaction = async (transactionId: string) => {
 };
 
 export const deleteTransaction = async (transactionId: string) => {
-  await api.deleteTransaction(transactionIdSchema.parse(transactionId));
+  const result = await returnConflict(() =>
+    api.deleteTransaction(transactionIdSchema.parse(transactionId)),
+  );
   revalidateTransactions();
+  return result;
 };

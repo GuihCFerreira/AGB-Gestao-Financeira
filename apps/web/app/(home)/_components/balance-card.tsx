@@ -11,7 +11,7 @@ import { CalendarClockIcon, WalletIcon } from "lucide-react";
 
 interface BalanceCardProps extends Pick<
   Dashboard,
-  "realBalance" | "expectedBalance"
+  "realBalance" | "expectedBalance" | "receivablesTotal"
 > {
   period: Period;
 }
@@ -19,6 +19,7 @@ interface BalanceCardProps extends Pick<
 const BalanceCard = ({
   realBalance,
   expectedBalance,
+  receivablesTotal,
   period,
 }: BalanceCardProps) => (
   <Card className="flex flex-col gap-6 bg-white bg-opacity-5 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
@@ -45,6 +46,8 @@ const BalanceCard = ({
         </p>
         <p className="text-muted-foreground text-sm">
           Até o fim de {formatReferenceMonth(toReferenceMonth(period))}
+          {receivablesTotal > 0 &&
+            `, com ${formatCurrency(receivablesTotal)} a receber`}
         </p>
       </div>
     </div>

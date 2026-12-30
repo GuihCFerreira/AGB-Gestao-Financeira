@@ -43,6 +43,7 @@ import {
   TRANSACTION_TYPE_OPTIONS,
 } from "../_constants/transactions";
 import { MoneyInput } from "./money-input";
+import { useReceivableChoice } from "./use-receivable-choice";
 import { DatePicker } from "./ui/date-picker";
 import { upsertTransaction } from "../_actions/transactions";
 import { toast } from "sonner";
@@ -81,6 +82,7 @@ const TransactionForm = ({
     },
   });
   const type = form.watch("type");
+  const { saveExpense, receivableDialog } = useReceivableChoice();
 
   const handleTypeChange = (newType: TransactionType) => {
     form.setValue("type", newType, { shouldDirty: true });
@@ -99,7 +101,14 @@ const TransactionForm = ({
 
   const onSubmit = async (data: TransactionFormValues) => {
     try {
-      await upsertTransaction(data, transactionId);
+      const { error, isCanceled } = await saveExpense((receivableUpdate) =>
+        upsertTransaction(data, transactionId, receivableUpdate),
+      );
+      if (isCanceled) return;
+      if (error) {
+        toast.error(error);
+        return;
+      }
       setIsOpen(false);
       toast.success(
         `Transação ${isUpdate ? "atualizada" : "adicionada"} com sucesso!`,
@@ -280,6 +289,7 @@ const TransactionForm = ({
           </Button>
         </DialogFooter>
       </form>
+      {receivableDialog}
     </Form>
   );
 };

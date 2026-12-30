@@ -1,11 +1,11 @@
 import { z } from "zod";
 import {
-  dateStringSchema,
   getChargeDate,
   getCurrentPeriod,
   getNextReferenceMonth,
   getPreviousReferenceMonth,
   getToday,
+  pastDateSchema,
   startOfDay,
   toReferenceMonth,
 } from "./date";
@@ -183,10 +183,7 @@ export const invoicePaymentFormSchema = z.object({
     (amount) => toCents(amount) > 0,
     { error: "O valor deve ser positivo." },
   ),
-  /** `AAAA-MM-DD` */
-  date: dateStringSchema.refine((date) => date <= getToday(), {
-    error: "A data não pode ser futura.",
-  }),
+  date: pastDateSchema,
 });
 export type InvoicePaymentForm = z.infer<typeof invoicePaymentFormSchema>;
 

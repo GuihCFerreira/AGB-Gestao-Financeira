@@ -4,6 +4,7 @@ import { UserButton } from "@clerk/nextjs";
 import {
   ArrowDownUpIcon,
   CreditCardIcon,
+  HandCoinsIcon,
   LayoutDashboardIcon,
   RepeatIcon,
 } from "lucide-react";
@@ -16,11 +17,16 @@ const NAV_LINKS = [
   { href: "/transactions", label: "Transações", icon: ArrowDownUpIcon },
   { href: "/credit-cards", label: "Cartões", icon: CreditCardIcon },
   { href: "/subscriptions", label: "Assinaturas", icon: RepeatIcon },
+  { href: "/receivables", label: "A receber", icon: HandCoinsIcon },
 ];
 
 const getLinkProps = (href: string, pathName: string) => ({
   href,
-  "aria-current": pathName === href ? ("page" as const) : undefined,
+  // Vale também nas páginas internas, como a de uma conta a receber.
+  "aria-current":
+    pathName === href || pathName.startsWith(`${href}/`)
+      ? ("page" as const)
+      : undefined,
 });
 
 /** Menu no topo e, abaixo de `lg`, em uma barra fixa no rodapé. */
@@ -57,7 +63,7 @@ const Navbar = () => {
           }}
         />
       </header>
-      <nav className="bg-background fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t lg:hidden">
+      <nav className="bg-background fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t lg:hidden">
         {NAV_LINKS.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}

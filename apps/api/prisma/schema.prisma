@@ -36,6 +36,11 @@ model Transaction {
   purchase     Purchase?   @relation(fields: [purchaseId], references: [id])
   installment  Int?
 
+  // Conta a receber que divide esta despesa.
+  receivable       Receivable?
+  // Pessoas que devolveram o dinheiro neste depósito.
+  reimbursedPeople ReceivablePerson[]
+
   @@unique([subscriptionId, referenceMonth])
   @@unique([subscriptionId, creditCardId, invoiceMonth])
   @@unique([purchaseId, installment])
@@ -86,8 +91,51 @@ model Purchase {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   transactions Transaction[]
+  receivable   Receivable?
 
   @@index([userId])
+}
+
+// Valor que paguei e que outras pessoas vão me devolver em parte. A minha parte
+// e a situação são calculadas a partir das pessoas.
+model Receivable {
+  id            String             @id @default(cuid())
+  userId        String
+  name          String
+  myName        String
+  split         ReceivableSplit
+  // Se também entro na divisão, ou se paguei só pelos outros.
+  includesMe    Boolean            @default(true)
+  // Só sem despesa vinculada. Com uma, o total é sempre o dela.
+  totalAmount   Decimal?           @db.Decimal(10, 2)
+  // Despesa vinculada: a compra inteira no cartão ou, nos demais casos, o
+  // lançamento. Cada uma só pode estar em uma conta.
+  transactionId String?            @unique
+  transaction   Transaction?       @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  purchaseId    String?            @unique
+  purchase      Purchase?          @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  people        ReceivablePerson[]
+
+  @@index([userId])
+}
+
+model ReceivablePerson {
+  id           String       @id @default(cuid())
+  receivableId String
+  receivable   Receivable   @relation(fields: [receivableId], references: [id], onDelete: Cascade)
+  position     Int
+  name         String
+  amount       Decimal      @db.Decimal(10, 2)
+  paidOn       String? // AAAA-MM-DD, ou vazio enquanto está pendente
+  // Depósito em que o valor entrou no saldo real. Por ser um só, o mesmo valor
+  // nunca é lançado duas vezes.
+  depositId    String?
+  deposit      Transaction? @relation(fields: [depositId], references: [id], onDelete: Restrict)
+
+  @@index([receivableId])
+  @@index([depositId])
 }
 
 model Subscription {
@@ -119,6 +167,11 @@ model AiReport {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+enum ReceivableSplit {
+  EQUAL
+  MANUAL
 }
 
 enum TransactionType {

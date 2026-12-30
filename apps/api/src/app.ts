@@ -8,6 +8,7 @@ import { clerkWebhookRoutes } from "./modules/clerk-webhook/routes";
 import { creditCardRoutes } from "./modules/credit-cards/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
 import { purchaseRoutes } from "./modules/purchases/routes";
+import { receivableRoutes } from "./modules/receivables/routes";
 import { subscriptionRoutes } from "./modules/subscriptions/routes";
 import { generateTransactions } from "./modules/subscriptions/service";
 import { transactionRoutes } from "./modules/transactions/routes";
@@ -39,6 +40,7 @@ export const buildApp = (context: AppContext) => {
     privateApp.register(creditCardRoutes, context);
     privateApp.register(purchaseRoutes, context);
     privateApp.register(subscriptionRoutes, context);
+    privateApp.register(receivableRoutes, context);
     privateApp.register(dashboardRoutes, context);
     privateApp.register(aiReportRoutes, context);
   });

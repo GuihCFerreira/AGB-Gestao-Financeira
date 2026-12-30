@@ -2,6 +2,7 @@ import {
   purchaseFormSchema,
   purchaseIdSchema,
   purchaseScopeSchema,
+  receivableUpdateQuerySchema,
   updatePurchaseSchema,
 } from "@finance-ai/shared";
 import type { FastifyPluginAsync } from "fastify";
@@ -21,17 +22,19 @@ export const purchaseRoutes: FastifyPluginAsync<AppContext> = async (
     return reply.code(201).send({ id });
   });
 
-  app.put("/purchases/:id", async ({ userId, params, body }, reply) => {
+  app.put("/purchases/:id", async ({ userId, params, query, body }, reply) => {
     const { id } = paramsSchema.parse(params);
+    const { receivableUpdate } = receivableUpdateQuerySchema.parse(query);
     const data = updatePurchaseSchema.parse(body);
-    await updatePurchase(db, userId, id, data);
+    await updatePurchase(db, userId, id, data, receivableUpdate);
     return reply.code(204).send();
   });
 
   app.delete("/purchases/:id", async ({ userId, params, query }, reply) => {
     const { id } = paramsSchema.parse(params);
     const { scope } = purchaseScopeSchema.parse(query);
-    await deletePurchase(db, userId, id, scope);
+    const { receivableUpdate } = receivableUpdateQuerySchema.parse(query);
+    await deletePurchase(db, userId, id, scope, receivableUpdate);
     return reply.code(204).send();
   });
 };

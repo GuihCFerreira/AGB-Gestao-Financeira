@@ -3,6 +3,8 @@
 import {
   type CancelSubscription,
   cancelSubscriptionSchema,
+  type ReceivableUpdate,
+  receivableUpdateQuerySchema,
   type SubscriptionForm,
   subscriptionFormSchema,
   subscriptionIdSchema,
@@ -16,6 +18,7 @@ const revalidateSubscriptions = () => {
   revalidatePath("/subscriptions");
   revalidatePath("/credit-cards");
   revalidatePath("/transactions");
+  revalidatePath("/receivables", "layout");
   revalidatePath("/");
 };
 
@@ -27,11 +30,13 @@ export const createSubscription = async (params: SubscriptionForm) => {
 export const updateSubscription = async (
   id: string,
   params: UpdateSubscription,
+  receivableUpdate?: ReceivableUpdate,
 ) => {
   const result = await returnConflict(() =>
     api.updateSubscription(
       subscriptionIdSchema.parse(id),
       updateSubscriptionSchema.parse(params),
+      receivableUpdateQuerySchema.parse({ receivableUpdate }).receivableUpdate,
     ),
   );
   revalidateSubscriptions();

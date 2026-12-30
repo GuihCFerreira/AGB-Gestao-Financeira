@@ -34,6 +34,7 @@ export const clerkWebhookRoutes: FastifyPluginAsync<AppContext> = async (
     if (event.type === "user.deleted" && event.data.id) {
       const where = { userId: event.data.id };
       await db.$transaction([
+        db.receivable.deleteMany({ where }),
         db.transaction.deleteMany({ where }),
         db.invoicePayment.deleteMany({ where }),
         db.purchase.deleteMany({ where }),

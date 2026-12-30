@@ -285,11 +285,39 @@ describe("webhook do Clerk", () => {
       },
     });
     expect(await db.purchase.count()).toBe(1);
+    const receivable = await app.inject({
+      method: "POST",
+      url: "/receivables",
+      headers: alice,
+      payload: {
+        name: "TV",
+        totalAmount: null,
+        expense: {
+          type: "PURCHASE",
+          id: (await db.purchase.findFirstOrThrow()).id,
+        },
+        split: "EQUAL",
+        includesMe: true,
+        myName: "Alice",
+        people: [{ name: "Ana", amount: null }],
+      },
+    });
+    const { id: personId, receivableId } =
+      await db.receivablePerson.findFirstOrThrow();
+    expect(receivable.json()).toEqual({ id: receivableId });
+    await app.inject({
+      method: "POST",
+      url: `/receivables/${receivableId}/people/${personId}/payment`,
+      headers: alice,
+      payload: { date: "2026-01-10", deposit: true },
+    });
     expect((await sendUserDeleted(WEBHOOK_SECRET)).statusCode).toBe(200);
     expect(await list()).toEqual([]);
     expect(await db.subscription.count()).toBe(0);
     expect(await db.purchase.count()).toBe(0);
     expect(await db.creditCard.count()).toBe(0);
+    expect(await db.receivable.count()).toBe(0);
+    expect(await db.receivablePerson.count()).toBe(0);
     expect(await list(bob)).toHaveLength(1);
   });
 

@@ -7,6 +7,8 @@ import {
   PurchaseAmountType,
   type PurchaseForm,
   PurchaseScope,
+  ReceivableExpenseType,
+  type ReceivableUpdate,
   splitAmount,
   toCents,
   TransactionPaymentMethod,
@@ -20,6 +22,10 @@ import {
   getCreditCard,
   getInvoiceLock,
 } from "../credit-cards/invoices";
+import {
+  assertExpenseIsNotLinked,
+  changeExpense,
+} from "../receivables/linked-expense";
 
 /** Parcelas de uma compra, cada uma em uma fatura consecutiva. */
 const buildInstallments = (
@@ -132,87 +138,123 @@ const getNewAmounts = (
   return splitAmount(remainingCents / 100, affected.length);
 };
 
+const updateInstallments = async (
+  tx: Prisma.TransactionClient,
+  userId: string,
+  id: string,
+  { scope, ...data }: UpdatePurchase,
+) => {
+  const { purchase, affected, kept, hasLocked } = await getPurchase(
+    tx,
+    userId,
+    id,
+    scope,
+  );
+
+  const changesInvoices =
+    data.date !== purchase.date ||
+    data.creditCardId !== purchase.creditCardId ||
+    data.installments !== purchase.installments;
+  if (changesInvoices) {
+    if (hasLocked || scope !== PurchaseScope.ALL) {
+      throw new HttpError(
+        409,
+        "A data, o cartão e o número de parcelas só mudam na compra toda, sem parcelas em faturas fechadas ou pagas.",
+      );
+    }
+    const card = await getCreditCard(tx, userId, data.creditCardId);
+    await tx.transaction.deleteMany({ where: { purchaseId: id } });
+    await tx.purchase.update({
+      where: { id },
+      data: {
+        creditCardId: card.id,
+        date: data.date,
+        installments: data.installments,
+      },
+    });
+    await tx.transaction.createMany({
+      data: buildInstallments(data, card, id),
+    });
+    await assertInvoicesCoverPayments(tx, [purchase.creditCardId, card.id]);
+    return;
+  }
+
+  const amounts = getNewAmounts(data, affected, kept);
+  for (const [index, installment] of affected.entries()) {
+    await tx.transaction.update({
+      where: { id: installment.id },
+      data: {
+        name: data.name,
+        category: data.category,
+        amount: amounts?.[index],
+      },
+    });
+  }
+  await assertInvoicesCoverPayments(tx, [purchase.creditCardId]);
+};
+
 export const updatePurchase = (
   db: PrismaClient,
   userId: string,
   id: string,
-  { scope, ...data }: UpdatePurchase,
+  data: UpdatePurchase,
+  receivableUpdate?: ReceivableUpdate,
 ) =>
-  db.$transaction(async (tx) => {
-    const { purchase, affected, kept, hasLocked } = await getPurchase(
+  db.$transaction((tx) =>
+    changeExpense(
       tx,
       userId,
-      id,
-      scope,
-    );
+      { type: ReceivableExpenseType.PURCHASE, id },
+      receivableUpdate,
+      () => updateInstallments(tx, userId, id, data),
+    ),
+  );
 
-    const changesInvoices =
-      data.date !== purchase.date ||
-      data.creditCardId !== purchase.creditCardId ||
-      data.installments !== purchase.installments;
-    if (changesInvoices) {
-      if (hasLocked || scope !== PurchaseScope.ALL) {
-        throw new HttpError(
-          409,
-          "A data, o cartão e o número de parcelas só mudam na compra toda, sem parcelas em faturas fechadas ou pagas.",
-        );
-      }
-      const card = await getCreditCard(tx, userId, data.creditCardId);
-      await tx.transaction.deleteMany({ where: { purchaseId: id } });
-      await tx.purchase.update({
-        where: { id },
-        data: {
-          creditCardId: card.id,
-          date: data.date,
-          installments: data.installments,
-        },
-      });
-      await tx.transaction.createMany({
-        data: buildInstallments(data, card, id),
-      });
-      await assertInvoicesCoverPayments(tx, [purchase.creditCardId, card.id]);
-      return;
-    }
-
-    const amounts = getNewAmounts(data, affected, kept);
-    for (const [index, installment] of affected.entries()) {
-      await tx.transaction.update({
-        where: { id: installment.id },
-        data: {
-          name: data.name,
-          category: data.category,
-          amount: amounts?.[index],
-        },
-      });
-    }
-    await assertInvoicesCoverPayments(tx, [purchase.creditCardId]);
+const deleteInstallments = async (
+  tx: Prisma.TransactionClient,
+  userId: string,
+  id: string,
+  scope: PurchaseScope,
+) => {
+  const { purchase, affected, kept, hasLocked } = await getPurchase(
+    tx,
+    userId,
+    id,
+    scope,
+  );
+  if (kept.length === 0) {
+    const link = { type: ReceivableExpenseType.PURCHASE, id };
+    await assertExpenseIsNotLinked(tx, link);
+  }
+  await tx.transaction.deleteMany({
+    where: { id: { in: affected.map((installment) => installment.id) } },
   });
+  if (kept.length === 0) {
+    await tx.purchase.delete({ where: { id } });
+  } else if (!hasLocked) {
+    // Sem parcelas travadas, a compra ainda pode ser refeita por inteiro, e o
+    // número de parcelas não pode trazer de volta as excluídas.
+    await tx.purchase.update({
+      where: { id },
+      data: { installments: kept.length },
+    });
+  }
+  await assertInvoicesCoverPayments(tx, [purchase.creditCardId]);
+};
 
 export const deletePurchase = (
   db: PrismaClient,
   userId: string,
   id: string,
   scope: PurchaseScope,
+  receivableUpdate?: ReceivableUpdate,
 ) =>
-  db.$transaction(async (tx) => {
-    const { purchase, affected, kept, hasLocked } = await getPurchase(
+  db.$transaction((tx) =>
+    changeExpense(
       tx,
       userId,
-      id,
-      scope,
-    );
-    await tx.transaction.deleteMany({
-      where: { id: { in: affected.map((installment) => installment.id) } },
-    });
-    if (kept.length === 0) {
-      await tx.purchase.delete({ where: { id } });
-    } else if (!hasLocked) {
-      // Sem parcelas travadas, a compra ainda pode ser refeita por inteiro, e o
-      // número de parcelas não pode trazer de volta as excluídas.
-      await tx.purchase.update({
-        where: { id },
-        data: { installments: kept.length },
-      });
-    }
-    await assertInvoicesCoverPayments(tx, [purchase.creditCardId]);
-  });
+      { type: ReceivableExpenseType.PURCHASE, id },
+      receivableUpdate,
+      () => deleteInstallments(tx, userId, id, scope),
+    ),
+  );

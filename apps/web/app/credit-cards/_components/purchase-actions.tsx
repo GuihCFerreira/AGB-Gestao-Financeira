@@ -1,6 +1,7 @@
 import { deletePurchase } from "@/app/_actions/credit-cards";
 import ScopeDialog from "@/app/_components/scope-dialog";
 import { Button } from "@/app/_components/ui/button";
+import { useReceivableChoice } from "@/app/_components/use-receivable-choice";
 import {
   type CreditCard,
   type InvoiceItem,
@@ -22,11 +23,15 @@ const PurchaseActions = ({ item, creditCards }: PurchaseActionsProps) => {
   const { purchase } = item;
   const [editIsOpen, setEditIsOpen] = useState(false);
   const [deleteIsOpen, setDeleteIsOpen] = useState(false);
+  const { saveExpense, receivableDialog } = useReceivableChoice();
   const isInstallmentPurchase = purchase.installments > 1;
 
   const handleDelete = async (scope: PurchaseScope) => {
     try {
-      const { error } = await deletePurchase(purchase.id, scope);
+      const { error, isCanceled } = await saveExpense((receivableUpdate) =>
+        deletePurchase(purchase.id, scope, receivableUpdate),
+      );
+      if (isCanceled) return;
       if (error) {
         toast.error(error);
         return;
@@ -82,6 +87,7 @@ const PurchaseActions = ({ item, creditCards }: PurchaseActionsProps) => {
         }
         onSelect={handleDelete}
       />
+      {receivableDialog}
     </div>
   );
 };

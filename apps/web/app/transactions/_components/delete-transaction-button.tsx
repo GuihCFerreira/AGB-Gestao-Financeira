@@ -25,7 +25,11 @@ const DeleteTransactionButton = ({
 }: DeleteTransactionButtonProps) => {
   const handleConfirmDeleteClick = async () => {
     try {
-      await deleteTransaction(transactionId);
+      const { error } = await deleteTransaction(transactionId);
+      if (error) {
+        toast.error(error);
+        return;
+      }
       toast.success("Transação deletada com sucesso.");
     } catch (error) {
       console.error(error);

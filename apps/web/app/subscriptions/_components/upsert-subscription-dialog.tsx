@@ -5,6 +5,7 @@ import {
 import { CreditCardField } from "@/app/_components/credit-card-field";
 import { MoneyInput } from "@/app/_components/money-input";
 import { Button } from "@/app/_components/ui/button";
+import { useReceivableChoice } from "@/app/_components/use-receivable-choice";
 import {
   Dialog,
   DialogClose,
@@ -95,6 +96,7 @@ const SubscriptionForm = ({
   // Edição já validada, à espera da escolha do alcance.
   const [pendingUpdate, setPendingUpdate] =
     useState<SubscriptionFormValues | null>(null);
+  const { saveExpense, receivableDialog } = useReceivableChoice();
   const form = useForm<SubscriptionFormValues>({
     resolver: zodResolver(subscriptionFormSchema),
     defaultValues: {
@@ -135,10 +137,14 @@ const SubscriptionForm = ({
   const handleScopeSelect = async (scope: SubscriptionScope) => {
     if (!subscription || !pendingUpdate) return;
     try {
-      const { error } = await updateSubscription(subscription.id, {
-        ...pendingUpdate,
-        scope,
-      });
+      const { error, isCanceled } = await saveExpense((receivableUpdate) =>
+        updateSubscription(
+          subscription.id,
+          { ...pendingUpdate, scope },
+          receivableUpdate,
+        ),
+      );
+      if (isCanceled) return;
       if (error) {
         toast.error(error);
         return;
@@ -332,6 +338,7 @@ const SubscriptionForm = ({
           onSelect={handleScopeSelect}
         />
       )}
+      {receivableDialog}
     </Form>
   );
 };

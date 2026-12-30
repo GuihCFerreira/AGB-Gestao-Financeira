@@ -74,6 +74,7 @@ export const asUser = (userId: string) => ({
 
 export const resetDatabase = () =>
   db.$transaction([
+    db.receivable.deleteMany(),
     db.transaction.deleteMany(),
     db.invoicePayment.deleteMany(),
     db.purchase.deleteMany(),

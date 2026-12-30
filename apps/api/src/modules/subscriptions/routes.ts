@@ -1,6 +1,7 @@
 import {
   cancelSubscriptionSchema,
   getToday,
+  receivableUpdateQuerySchema,
   type Subscription,
   subscriptionFormSchema,
   subscriptionIdSchema,
@@ -62,10 +63,12 @@ export const subscriptionRoutes: FastifyPluginAsync<AppContext> = async (
     return reply.code(201).send({ id });
   });
 
-  app.put("/subscriptions/:id", async ({ userId, params, body }, reply) => {
+  app.put("/subscriptions/:id", async (request, reply) => {
+    const { userId, params, query, body } = request;
     const { id } = paramsSchema.parse(params);
+    const { receivableUpdate } = receivableUpdateQuerySchema.parse(query);
     const data = updateSubscriptionSchema.parse(body);
-    await updateSubscription(db, userId, id, data);
+    await updateSubscription(db, userId, id, data, receivableUpdate);
     return reply.code(204).send();
   });
 

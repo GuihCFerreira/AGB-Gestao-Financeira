@@ -3,6 +3,7 @@ import { CreditCardField } from "@/app/_components/credit-card-field";
 import { MoneyInput } from "@/app/_components/money-input";
 import ScopeDialog from "@/app/_components/scope-dialog";
 import { Button } from "@/app/_components/ui/button";
+import { useReceivableChoice } from "@/app/_components/use-receivable-choice";
 import {
   Dialog,
   DialogClose,
@@ -93,11 +94,15 @@ const PurchaseForm = ({
     },
   });
   const values = form.watch();
+  const { saveExpense, receivableDialog } = useReceivableChoice();
 
   const saveUpdate = async (data: PurchaseFormValues, scope: PurchaseScope) => {
     if (!purchase) return;
     try {
-      const { error } = await updatePurchase(purchase.id, { ...data, scope });
+      const { error, isCanceled } = await saveExpense((receivableUpdate) =>
+        updatePurchase(purchase.id, { ...data, scope }, receivableUpdate),
+      );
+      if (isCanceled) return;
       if (error) {
         toast.error(error);
         return;
@@ -322,6 +327,7 @@ const PurchaseForm = ({
           }}
         />
       )}
+      {receivableDialog}
     </Form>
   );
 };

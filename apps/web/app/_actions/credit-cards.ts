@@ -12,6 +12,8 @@ import {
   purchaseIdSchema,
   PurchaseScope,
   purchaseScopeSchema,
+  type ReceivableUpdate,
+  receivableUpdateQuerySchema,
   referenceMonthSchema,
   type UpdatePurchase,
   updatePurchaseSchema,
@@ -23,6 +25,7 @@ const revalidateCreditCards = () => {
   revalidatePath("/credit-cards");
   revalidatePath("/subscriptions");
   revalidatePath("/transactions");
+  revalidatePath("/receivables", "layout");
   revalidatePath("/");
 };
 
@@ -87,22 +90,32 @@ export const createPurchase = async (params: PurchaseForm) => {
   revalidateCreditCards();
 };
 
-export const updatePurchase = async (id: string, params: UpdatePurchase) => {
+export const updatePurchase = async (
+  id: string,
+  params: UpdatePurchase,
+  receivableUpdate?: ReceivableUpdate,
+) => {
   const result = await returnConflict(() =>
     api.updatePurchase(
       purchaseIdSchema.parse(id),
       updatePurchaseSchema.parse(params),
+      receivableUpdateQuerySchema.parse({ receivableUpdate }).receivableUpdate,
     ),
   );
   revalidateCreditCards();
   return result;
 };
 
-export const deletePurchase = async (id: string, scope: PurchaseScope) => {
+export const deletePurchase = async (
+  id: string,
+  scope: PurchaseScope,
+  receivableUpdate?: ReceivableUpdate,
+) => {
   const result = await returnConflict(() =>
     api.deletePurchase(
       purchaseIdSchema.parse(id),
       purchaseScopeSchema.parse({ scope }).scope,
+      receivableUpdateQuerySchema.parse({ receivableUpdate }).receivableUpdate,
     ),
   );
   revalidateCreditCards();

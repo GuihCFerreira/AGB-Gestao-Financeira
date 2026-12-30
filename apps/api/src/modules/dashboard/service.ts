@@ -12,8 +12,9 @@ import {
   TransactionPaymentMethod,
   TransactionType,
 } from "@finance-ai/shared";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, type PrismaClient } from "@prisma/client";
 import { sumAmounts, ZERO } from "../../lib/amounts";
+import { getMyShares } from "../receivables/linked-expense";
 import { getForecastUntil } from "../subscriptions/service";
 
 const LAST_TRANSACTIONS_LIMIT = 15;
@@ -71,36 +72,50 @@ const getBalances = async (
     return _sum.amount ?? ZERO;
   };
 
-  const [settled, pending, payments, dueInvoices, dueInvoicesPayments] =
-    await Promise.all([
-      getNetAmount({ settledOn: { lte: lastDay } }),
-      getNetAmount({
-        date: { lt: getMonthDateRange(period).lt },
-        OR: [{ settledOn: null }, { settledOn: { gt: lastDay } }],
-      }),
-      // Uma fatura pode ser paga antes do mês em que vence.
-      getPaidTotal({}),
-      db.transaction.aggregate({
-        where: {
-          userId,
-          creditCardId: { not: null },
-          invoiceMonth: { lte: month },
-        },
-        _sum: { amount: true },
-      }),
-      getPaidTotal({ invoiceMonth: { lte: month } }),
-    ]);
+  const [
+    settled,
+    pending,
+    payments,
+    dueInvoices,
+    dueInvoicesPayments,
+    receivables,
+  ] = await Promise.all([
+    getNetAmount({ settledOn: { lte: lastDay } }),
+    getNetAmount({
+      date: { lt: getMonthDateRange(period).lt },
+      OR: [{ settledOn: null }, { settledOn: { gt: lastDay } }],
+    }),
+    // Uma fatura pode ser paga antes do mês em que vence.
+    getPaidTotal({}),
+    db.transaction.aggregate({
+      where: {
+        userId,
+        creditCardId: { not: null },
+        invoiceMonth: { lte: month },
+      },
+      _sum: { amount: true },
+    }),
+    getPaidTotal({ invoiceMonth: { lte: month } }),
+    // Pendentes e pagos que ainda não viraram depósito.
+    db.receivablePerson.aggregate({
+      where: { receivable: { userId }, depositId: null },
+      _sum: { amount: true },
+    }),
+  ]);
 
   const real = settled.sub(payments);
   const openInvoices = (dueInvoices._sum.amount ?? ZERO).sub(
     dueInvoicesPayments,
   );
+  const receivablesTotal = receivables._sum.amount ?? ZERO;
   return {
     realBalance: real.toNumber(),
+    receivablesTotal: receivablesTotal.toNumber(),
     expectedBalance: real
       .add(pending)
       .sub(openInvoices)
       .sub(sumAmounts(forecast))
+      .add(receivablesTotal)
       .toNumber(),
   };
 };
@@ -176,9 +191,10 @@ export const getDashboard = async (
     ...savedInvoiceItems,
     ...monthForecast.filter((item) => item.creditCardId),
   ];
-  const [balances, invoiceEntries] = await Promise.all([
+  const [balances, invoiceEntries, myShares] = await Promise.all([
     getBalances(db, userId, period, forecast),
     getInvoiceEntries(db, userId, month, invoiceItems),
+    getMyShares(db, userId),
   ]);
 
   // O gasto sai das despesas da fatura. Os pagamentos só mudam o pendente.
@@ -221,7 +237,14 @@ export const getDashboard = async (
 
   const { depositsTotal, investmentsTotal, expensesTotal } = totals;
   const allTypesTotal = depositsTotal + investmentsTotal + expensesTotal;
-  const expenses = items.filter(({ type }) => type === TransactionType.EXPENSE);
+  // Por categoria, uma despesa dividida conta só pela minha parte.
+  const expenses = items
+    .filter(({ type }) => type === TransactionType.EXPENSE)
+    .map(({ id, category, amount }) => ({
+      category,
+      amount: new Prisma.Decimal(myShares.get(id) ?? amount),
+    }));
+  const categoriesTotal = sumAmounts(expenses).toNumber();
 
   return {
     ...totals,
@@ -243,7 +266,7 @@ export const getDashboard = async (
         return {
           category,
           totalAmount,
-          percentageOfTotal: getPercentage(totalAmount, expensesTotal),
+          percentageOfTotal: getPercentage(totalAmount, categoriesTotal),
         };
       })
       .filter(({ totalAmount }) => totalAmount > 0)

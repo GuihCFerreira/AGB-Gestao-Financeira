@@ -5,6 +5,8 @@ export class HttpError extends Error {
   constructor(
     readonly statusCode: number,
     message: string,
+    /** Dados que vão na resposta, junto da mensagem. */
+    readonly details?: object,
   ) {
     super(message);
   }
@@ -26,5 +28,6 @@ export const errorHandler = (
     request.log.error(error);
     return reply.code(statusCode).send({ error: "Erro interno do servidor" });
   }
-  return reply.code(statusCode).send({ error: error.message });
+  const details = error instanceof HttpError ? error.details : undefined;
+  return reply.code(statusCode).send({ error: error.message, ...details });
 };

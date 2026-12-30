@@ -51,9 +51,15 @@ export interface Dashboard extends DashboardTotals {
   pending: Omit<DashboardTotals, "depositsTotal">;
   /** O que já foi recebido menos o que já foi pago, desde o início. */
   realBalance: number;
-  /** Saldo real com tudo o que está pendente até o fim do mês exibido. */
+  /**
+   * Saldo real com tudo o que está pendente até o fim do mês exibido, mais o que
+   * falta receber.
+   */
   expectedBalance: number;
+  /** Contas a receber ainda não lançadas. Não têm data, então valem para todo mês. */
+  receivablesTotal: number;
   typesPercentage: TransactionPercentagePerType;
+  /** Nas despesas de uma conta a receber, conta só a minha parte. */
   totalExpensePerCategory: TotalExpensePerCategory[];
   entries: DashboardEntry[];
 }
