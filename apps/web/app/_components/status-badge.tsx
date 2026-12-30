@@ -1,5 +1,5 @@
 import { TransactionType } from "@finance-ai/shared";
-import { PENDING_LABELS, SETTLED_LABELS } from "@/app/_constants/transactions";
+import { PENDING_LABEL, SETTLED_LABEL } from "@/app/_constants/transactions";
 import { Badge } from "./ui/badge";
 
 interface StatusBadgeProps {
@@ -8,13 +8,13 @@ interface StatusBadgeProps {
 }
 
 const StatusBadge = ({ type, isSettled }: StatusBadgeProps) => {
-  if (type === TransactionType.DEPOSIT) return null;
+  if (type !== TransactionType.EXPENSE) return null;
   return (
     <Badge
       variant="outline"
       className={`pointer-events-none whitespace-nowrap ${isSettled ? "text-primary" : "text-amber-400"}`}
     >
-      {(isSettled ? SETTLED_LABELS : PENDING_LABELS)[type]}
+      {isSettled ? SETTLED_LABEL : PENDING_LABEL}
     </Badge>
   );
 };

@@ -9,13 +9,17 @@ import {
   CardHeader,
   CardTitle,
 } from "../_components/ui/card";
-import { ScrollArea } from "../_components/ui/scroll-area";
+import TableFilters, {
+  TableFiltersProvider,
+} from "../_components/table-filters";
+import { EXPENSE_CATEGORY_OPTIONS } from "../_constants/transactions";
 import { api } from "../_lib/api";
 import AddPurchaseButton from "./_components/add-purchase-button";
 import CreditCardDialog from "./_components/credit-card-dialog";
 import CreditCardForm from "./_components/credit-card-form";
 import CreditCardSelect from "./_components/credit-card-select";
 import DeleteCreditCardButton from "./_components/delete-credit-card-button";
+import { INVOICE_ITEM_KIND_OPTIONS } from "./_components/invoice-item-type";
 import InvoiceSummary from "./_components/invoice-summary";
 import InvoiceTable from "./_components/invoice-table";
 
@@ -61,39 +65,43 @@ const CreditCardsPage = async ({ searchParams }: CreditCardsPageProps) => {
 
   return (
     <PageShell>
-      <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-1">
-            <h1 className="text-2xl font-bold">{creditCard.name}</h1>
-            <CreditCardDialog key={creditCard.id} creditCard={creditCard} />
-            {!creditCard.hasTransactions && (
-              <DeleteCreditCardButton creditCard={creditCard} />
+      <TableFiltersProvider>
+        <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-4">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center gap-1">
+              <h1 className="text-2xl font-bold">{creditCard.name}</h1>
+              <CreditCardDialog key={creditCard.id} creditCard={creditCard} />
+              {!creditCard.hasTransactions && (
+                <DeleteCreditCardButton creditCard={creditCard} />
+              )}
+            </div>
+            {creditCard.institution && (
+              <p className="text-muted-foreground text-sm">
+                {creditCard.institution}
+              </p>
             )}
           </div>
-          {creditCard.institution && (
-            <p className="text-muted-foreground text-sm">
-              {creditCard.institution}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-3 max-sm:[&>button]:flex-1">
-          {creditCards.length > 1 && (
-            <CreditCardSelect
-              creditCards={creditCards}
-              selectedId={creditCard.id}
-            />
-          )}
-          <CreditCardDialog />
-          <AddPurchaseButton
-            creditCards={creditCards}
-            creditCardId={creditCard.id}
+          <TableFilters
+            typeOptions={INVOICE_ITEM_KIND_OPTIONS}
+            categoryOptions={EXPENSE_CATEGORY_OPTIONS}
           />
+          <div className="flex flex-wrap items-center gap-3 max-lg:w-full max-sm:[&>button]:flex-1">
+            {creditCards.length > 1 && (
+              <CreditCardSelect
+                creditCards={creditCards}
+                selectedId={creditCard.id}
+              />
+            )}
+            <CreditCardDialog />
+            <AddPurchaseButton
+              creditCards={creditCards}
+              creditCardId={creditCard.id}
+            />
+          </div>
         </div>
-      </div>
-      <InvoiceSummary creditCard={creditCard} invoice={invoice} />
-      <ScrollArea className="h-full">
+        <InvoiceSummary creditCard={creditCard} invoice={invoice} />
         <InvoiceTable items={invoice.items} creditCards={creditCards} />
-      </ScrollArea>
+      </TableFiltersProvider>
     </PageShell>
   );
 };

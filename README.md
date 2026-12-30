@@ -110,10 +110,10 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 
 ## Saldos
 
-Um depósito entra no saldo real na própria data, sem precisar ser marcado. Despesas e investimentos ficam em aberto até serem marcados como pagos, e não dá para desfazer. O campo `settledOn` guarda o dia em que a transação entrou no saldo real. Itens do cartão não usam esse campo: neles, vale o pagamento da fatura.
+Depósitos e investimentos entram no saldo real na própria data, sem precisar ser marcados. Uma despesa fica em aberto até ser marcada como paga, e não dá para desfazer. No formulário, ela já vem marcada, a não ser que a data seja futura. O campo `settledOn` guarda o dia em que a transação entrou no saldo real. Itens do cartão não usam esse campo: neles, vale o pagamento da fatura.
 
-- **Saldo real:** depósitos menos despesas e investimentos pagos, incluindo os pagamentos de faturas.
-- **Saldo previsto:** saldo real menos as despesas e os investimentos em aberto, até o fim do mês exibido. Inclui as previsões das assinaturas e as contas a receber ainda não lançadas, que não têm data e por isso valem para qualquer mês.
+- **Saldo real:** depósitos menos investimentos e despesas pagas, incluindo os pagamentos de faturas.
+- **Saldo previsto:** saldo real menos as despesas em aberto, até o fim do mês exibido. Inclui as previsões das assinaturas e as contas a receber ainda não lançadas, que não têm data e por isso valem para qualquer mês.
 
 Os dois somam desde o início, então a sobra ou a falta de um mês passa para o seguinte. Já os totais e o gasto por categoria são só do mês, e o cartão conta no mês em que a fatura vence.
 

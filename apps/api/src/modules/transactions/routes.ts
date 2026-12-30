@@ -84,10 +84,10 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
       if (data.type !== TransactionType.EXPENSE) {
         await assertExpenseIsNotLinked(tx, link);
       }
-      // Uma transação já paga continua assim. Um depósito nunca foi marcado,
-      // então ao virar outro tipo vale o que veio na requisição.
+      // Uma despesa já paga continua assim. Os outros tipos nunca são marcados,
+      // então ao virar despesa vale o que veio na requisição.
       const previousSettledOn =
-        previous.type === TransactionType.DEPOSIT ? null : previous.settledOn;
+        previous.type === TransactionType.EXPENSE ? previous.settledOn : null;
       await changeExpense(tx, userId, link, receivableUpdate, () =>
         tx.transaction.update({
           where: { id },

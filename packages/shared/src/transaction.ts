@@ -65,7 +65,7 @@ const transactionSchema = z.object({
     error: "O método de pagamento é obrigatório.",
   }),
   date: z.date({ error: "A data é obrigatória." }),
-  /** Se já foi paga. Não dá para desfazer. Os depósitos ignoram esse campo. */
+  /** Se já foi paga. Não dá para desfazer. Só vale para despesas. */
   isSettled: z.boolean(),
 });
 
@@ -102,9 +102,9 @@ export const transactionIdSchema = z.cuid();
 
 /**
  * Dia (`AAAA-MM-DD`) em que uma transação entra no saldo real, ou `null` se ela
- * ainda está em aberto. Um depósito entra sempre, na própria data. As demais
- * entram depois de pagas: na própria data ou, se for antes, no dia em que foram
- * marcadas.
+ * ainda está em aberto. Depósitos e investimentos entram sempre, na própria
+ * data. Uma despesa entra depois de paga: na própria data ou, se for antes, no
+ * dia em que foi marcada.
  */
 export const getSettledOn = (
   {
@@ -116,7 +116,7 @@ export const getSettledOn = (
   now = new Date(),
 ) => {
   const transactionDate = toDateString(date);
-  if (type === TransactionType.DEPOSIT) return transactionDate;
+  if (type !== TransactionType.EXPENSE) return transactionDate;
   if (!isSettled && !previousSettledOn) return null;
   const settledOn = previousSettledOn ?? getToday(now);
   return transactionDate < settledOn ? transactionDate : settledOn;
@@ -131,7 +131,7 @@ export interface Transaction {
   category: TransactionCategory;
   paymentMethod: TransactionPaymentMethod;
   date: string;
-  /** Se já foi paga. Todo depósito já conta como recebido. */
+  /** Se já foi paga. Depósitos e investimentos nunca ficam em aberto. */
   isSettled: boolean;
   /** Preenchidos nos itens de cartão, que só mudam pela tela de Cartões. */
   creditCardId: string | null;

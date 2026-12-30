@@ -169,7 +169,7 @@ describe("geração mensal", () => {
       realBalance: 0,
       expectedBalance: -800,
       expensesTotal: 200,
-      pending: { expensesTotal: 200 },
+      pendingExpensesTotal: 200,
       totalExpensePerCategory: [
         { category: "EDUCATION", totalAmount: 110, percentageOfTotal: 55 },
         { category: "HEALTH", totalAmount: 90, percentageOfTotal: 45 },

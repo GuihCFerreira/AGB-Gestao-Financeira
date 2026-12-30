@@ -54,12 +54,11 @@ const TransactionActions = ({ transaction }: TransactionActionsProps) => {
         </Button>
       ) : (
         <>
-          {transaction.type !== TransactionType.DEPOSIT &&
+          {transaction.type === TransactionType.EXPENSE &&
             !transaction.isSettled && (
               <SettleTransactionButton
                 id={transaction.id}
                 name={transaction.name}
-                type={transaction.type}
               />
             )}
           <EditTransactionButton transaction={transaction} />

@@ -26,12 +26,16 @@ it.each([
   },
 );
 
-it.each(["2026-06-10", "2026-07-05"])(
-  "depósito de %s entra no saldo na própria data, sem ser marcado",
-  (day) => {
+it.each([
+  ["DEPOSIT", "2026-06-10"],
+  ["DEPOSIT", "2026-07-05"],
+  ["INVESTMENT", "2026-06-10"],
+  ["INVESTMENT", "2026-07-05"],
+] as const)(
+  "%s de %s entra no saldo na própria data, sem ser marcado",
+  (type, day) => {
     const date = new Date(`${day}T12:00:00Z`);
-    const deposit = { type: "DEPOSIT", date, isSettled: false } as const;
-    expect(getSettledOn(deposit, null, now)).toBe(day);
+    expect(getSettledOn({ type, date, isSettled: false }, null, now)).toBe(day);
   },
 );
 

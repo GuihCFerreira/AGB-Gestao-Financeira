@@ -450,7 +450,7 @@ describe("saldos", () => {
     expect(await getBalances()).toEqual([4000, 4000]);
   });
 
-  it("depósitos contam direto no real, e o resto depois de pago", async () => {
+  it("depósitos e investimentos contam direto no real, e despesas depois de pagas", async () => {
     await createTransaction({ isSettled: false });
     const rent = await createTransaction({
       name: "Aluguel",
@@ -465,13 +465,11 @@ describe("saldos", () => {
       amount: 500,
       isSettled: false,
     });
-    expect(await getBalances("06")).toEqual([5000, 3000]);
-    expect((await getDashboard("06")).pending).toEqual({
-      investmentsTotal: 500,
-      expensesTotal: 1500,
-    });
+    expect(await getBalances("06")).toEqual([4500, 3000]);
+    expect((await getDashboard("06")).pendingExpensesTotal).toBe(1500);
     await request("POST", `/transactions/${rent}/settle`);
-    expect(await getBalances("06")).toEqual([3500, 3000]);
+    expect(await getBalances("06")).toEqual([3000, 3000]);
+    expect((await getDashboard("06")).pendingExpensesTotal).toBe(0);
   });
 
   it("a sobra passa para o mês seguinte", async () => {
@@ -490,10 +488,12 @@ describe("saldos", () => {
     expect(await getBalances("08")).toEqual([5000, 3500]);
   });
 
-  it("um depósito futuro entra no real do mês dele", async () => {
-    await createTransaction({ date: "2026-07-05T12:00:00.000Z" });
+  it("depósitos e investimentos futuros entram no real do mês deles", async () => {
+    const date = "2026-07-05T12:00:00.000Z";
+    await createTransaction({ date });
+    await createTransaction({ date, type: "INVESTMENT", amount: 500 });
     expect(await getBalances("06")).toEqual([0, 0]);
-    expect(await getBalances("07")).toEqual([5000, 5000]);
+    expect(await getBalances("07")).toEqual([4500, 4500]);
   });
 
   it("uma despesa paga adiantada sai do real quando é marcada", async () => {

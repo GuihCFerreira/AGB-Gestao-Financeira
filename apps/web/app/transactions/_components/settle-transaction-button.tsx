@@ -2,7 +2,6 @@
 
 import { settleTransaction } from "@/app/_actions/transactions";
 import { Button } from "@/app/_components/ui/button";
-import { SETTLED_LABELS } from "@/app/_constants/transactions";
 import { CheckIcon } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
@@ -10,16 +9,15 @@ import { toast } from "sonner";
 interface SettleTransactionButtonProps {
   id: string;
   name: string;
-  type: keyof typeof SETTLED_LABELS;
 }
+
+const LABEL = "Marcar como pago";
 
 const SettleTransactionButton = ({
   id,
   name,
-  type,
 }: SettleTransactionButtonProps) => {
   const [isPending, startTransition] = useTransition();
-  const label = `Marcar como ${SETTLED_LABELS[type].toLowerCase()}`;
 
   const handleClick = () =>
     startTransition(async () => {
@@ -37,8 +35,8 @@ const SettleTransactionButton = ({
       variant="ghost"
       size="icon"
       className="text-muted-foreground"
-      aria-label={`${label}: ${name}`}
-      title={label}
+      aria-label={`${LABEL}: ${name}`}
+      title={LABEL}
       disabled={isPending}
       onClick={handleClick}
     >

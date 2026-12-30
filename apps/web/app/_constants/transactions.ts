@@ -16,19 +16,11 @@ export const TRANSACTION_PAYMENT_METHOD_ICONS = {
 };
 
 /**
- * Situação de um lançamento que já entrou no saldo real. Depósitos não têm
- * situação, porque entram direto.
+ * Situação de uma despesa. Depósitos e investimentos não têm, porque entram
+ * direto no saldo.
  */
-export const SETTLED_LABELS = {
-  [TransactionType.EXPENSE]: "Pago",
-  [TransactionType.INVESTMENT]: "Aplicado",
-};
-
-/** Situação de um lançamento que só entrou no saldo previsto. */
-export const PENDING_LABELS = {
-  [TransactionType.EXPENSE]: "Em aberto",
-  [TransactionType.INVESTMENT]: "A aplicar",
-};
+export const SETTLED_LABEL = "Pago";
+export const PENDING_LABEL = "A pagar";
 
 export const TRANSACTION_CATEGORY_LABELS = {
   EDUCATION: "Educação",
@@ -53,18 +45,24 @@ export const TRANSACTION_PAYMENT_METHOD_LABELS = {
   PIX: "Pix",
 };
 
+export const TRANSACTION_TYPE_LABELS = {
+  DEPOSIT: "Depósito",
+  EXPENSE: "Despesa",
+  INVESTMENT: "Investimento",
+};
+
 export const TRANSACTION_TYPE_OPTIONS = [
   {
     value: TransactionType.EXPENSE,
-    label: "Despesa",
+    label: TRANSACTION_TYPE_LABELS[TransactionType.EXPENSE],
   },
   {
     value: TransactionType.DEPOSIT,
-    label: "Depósito",
+    label: TRANSACTION_TYPE_LABELS[TransactionType.DEPOSIT],
   },
   {
     value: TransactionType.INVESTMENT,
-    label: "Investimento",
+    label: TRANSACTION_TYPE_LABELS[TransactionType.INVESTMENT],
   },
 ];
 
@@ -103,7 +101,7 @@ export const TRANSACTION_PAYMENT_METHOD_OPTIONS = [
   },
 ];
 
-const TRANSACTION_CATEGORY_OPTIONS = [
+export const TRANSACTION_CATEGORY_OPTIONS = [
   {
     value: TransactionCategory.EDUCATION,
     label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.EDUCATION],

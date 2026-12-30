@@ -10,7 +10,9 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import {
+  getToday,
   isCategoryAllowed,
+  toDateString,
   TransactionCategory,
   type TransactionForm as TransactionFormValues,
   transactionFormSchema,
@@ -38,7 +40,7 @@ import {
 } from "./ui/select";
 import {
   getCategoryOptions,
-  SETTLED_LABELS,
+  SETTLED_LABEL,
   TRANSACTION_PAYMENT_METHOD_OPTIONS,
   TRANSACTION_TYPE_OPTIONS,
 } from "../_constants/transactions";
@@ -47,6 +49,7 @@ import { useReceivableChoice } from "./use-receivable-choice";
 import { DatePicker } from "./ui/date-picker";
 import { upsertTransaction } from "../_actions/transactions";
 import { toast } from "sonner";
+import { useRef } from "react";
 
 interface UpsertDialogTransactionProps {
   isOpen: boolean;
@@ -54,6 +57,8 @@ interface UpsertDialogTransactionProps {
   transactionId?: string;
   defaultValues?: TransactionFormValues;
 }
+
+const isFuture = (date = new Date()) => toDateString(date) > getToday();
 
 type TransactionFormProps = Omit<UpsertDialogTransactionProps, "isOpen">;
 
@@ -63,11 +68,14 @@ const TransactionForm = ({
   transactionId,
 }: TransactionFormProps) => {
   const isUpdate = Boolean(transactionId);
-  // Depósitos entram direto no saldo. Se um deles virar despesa, a escolha de
-  // já ter sido paga começa do zero.
-  const wasSettled =
-    defaultValues?.type !== TransactionType.DEPOSIT &&
-    Boolean(defaultValues?.isSettled);
+  // Só despesas têm essa escolha. Nas novas, e nos outros tipos que virarem
+  // despesa, o padrão é já ter sido paga, a não ser que a data seja futura.
+  const savedIsSettled =
+    defaultValues?.type === TransactionType.EXPENSE
+      ? defaultValues.isSettled
+      : undefined;
+  const wasSettled = savedIsSettled === true;
+  const isDefaultSettled = useRef(savedIsSettled === undefined);
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
     defaultValues: {
@@ -78,7 +86,7 @@ const TransactionForm = ({
       paymentMethod: TransactionPaymentMethod.CASH,
       date: new Date(),
       ...defaultValues,
-      isSettled: wasSettled,
+      isSettled: savedIsSettled ?? !isFuture(defaultValues?.date),
     },
   });
   const type = form.watch("type");
@@ -89,6 +97,11 @@ const TransactionForm = ({
     if (!isCategoryAllowed(form.getValues("category"), newType)) {
       form.setValue("category", TransactionCategory.OTHER);
     }
+  };
+
+  const handleSettledChange = (isSettled: boolean) => {
+    isDefaultSettled.current = false;
+    form.setValue("isSettled", isSettled, { shouldDirty: true });
   };
 
   // Compras no cartão são lançadas na tela de Cartões, para entrar na fatura.
@@ -247,12 +260,20 @@ const TransactionForm = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Data</FormLabel>
-              <DatePicker value={field.value} onChange={field.onChange} />
+              <DatePicker
+                value={field.value}
+                onChange={(date) => {
+                  field.onChange(date);
+                  if (isDefaultSettled.current) {
+                    form.setValue("isSettled", !isFuture(date));
+                  }
+                }}
+              />
               <FormMessage />
             </FormItem>
           )}
         />
-        {type !== TransactionType.DEPOSIT && (
+        {type === TransactionType.EXPENSE && (
           <FormField
             control={form.control}
             name="isSettled"
@@ -261,18 +282,18 @@ const TransactionForm = ({
                 <FormControl>
                   <Switch
                     checked={field.value}
-                    onCheckedChange={field.onChange}
+                    onCheckedChange={handleSettledChange}
                     disabled={wasSettled}
                   />
                 </FormControl>
                 <div className="space-y-1">
-                  <FormLabel>
-                    Já foi {SETTLED_LABELS[type].toLowerCase()}
-                  </FormLabel>
+                  <FormLabel>Já foi {SETTLED_LABEL.toLowerCase()}</FormLabel>
                   <FormDescription>
-                    {wasSettled
-                      ? "Não é possível desfazer."
-                      : "Até lá, conta só no saldo previsto."}
+                    {wasSettled && "Não é possível desfazer."}
+                    {!wasSettled &&
+                      (field.value
+                        ? "Sai do saldo real."
+                        : "Conta só no saldo previsto até ser pago.")}
                   </FormDescription>
                 </div>
               </FormItem>

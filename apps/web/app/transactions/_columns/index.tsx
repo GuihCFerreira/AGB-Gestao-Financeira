@@ -6,10 +6,13 @@ import TransactionTypeBadge from "../_components/type-badge";
 import {
   TRANSACTION_CATEGORY_LABELS,
   TRANSACTION_PAYMENT_METHOD_LABELS,
+  TRANSACTION_TYPE_LABELS,
 } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import TransactionActions from "../_components/transaction-actions";
-import TransactionStatus from "../_components/transaction-status";
+import TransactionStatus, {
+  getTransactionStatusLabel,
+} from "../_components/transaction-status";
 
 export const transactionColumns: ColumnDef<Transaction>[] = [
   {
@@ -17,23 +20,23 @@ export const transactionColumns: ColumnDef<Transaction>[] = [
     header: "Nome",
   },
   {
-    accessorKey: "type",
+    id: "type",
+    accessorFn: ({ type }) => TRANSACTION_TYPE_LABELS[type],
     header: "Tipo",
     cell: ({ row: { original: transaction } }) => (
       <TransactionTypeBadge transaction={transaction} />
     ),
   },
   {
-    accessorKey: "category",
+    id: "category",
+    accessorFn: ({ category }) => TRANSACTION_CATEGORY_LABELS[category],
     header: "Categoria",
-    cell: ({ row: { original: transaction } }) =>
-      TRANSACTION_CATEGORY_LABELS[transaction.category],
   },
   {
-    accessorKey: "paymentMethod",
+    id: "paymentMethod",
+    accessorFn: ({ paymentMethod }) =>
+      TRANSACTION_PAYMENT_METHOD_LABELS[paymentMethod],
     header: "Método de pagamento",
-    cell: ({ row: { original: transaction } }) =>
-      TRANSACTION_PAYMENT_METHOD_LABELS[transaction.paymentMethod],
   },
   {
     accessorKey: "date",
@@ -42,7 +45,8 @@ export const transactionColumns: ColumnDef<Transaction>[] = [
       formatDate(transaction.date, "long"),
   },
   {
-    accessorKey: "isSettled",
+    id: "status",
+    accessorFn: getTransactionStatusLabel,
     header: "Situação",
     cell: ({ row: { original: transaction } }) => (
       <TransactionStatus transaction={transaction} />
@@ -55,7 +59,7 @@ export const transactionColumns: ColumnDef<Transaction>[] = [
       formatCurrency(transaction.amount),
   },
   {
-    accessorKey: "actions",
+    id: "actions",
     header: "",
     cell: ({ row: { original: transaction } }) => (
       <TransactionActions transaction={transaction} />

@@ -13,16 +13,27 @@ export const periodSchema = z.object({ year: yearSchema, month: monthSchema });
 /** Mês de um ano, como `{ year: "2026", month: "02" }`. */
 export type Period = z.infer<typeof periodSchema>;
 
+const dateStringFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: APP_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 /** Dia, no fuso do app, em que um instante cai, como `AAAA-MM-DD`. */
-export const toDateString = (date: Date) =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: APP_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date);
+export const toDateString = (date: Date) => dateStringFormat.format(date);
 
 export const getToday = (now = new Date()) => toDateString(now);
+
+/**
+ * Se um instante cai entre dois dias `AAAA-MM-DD`, contando os dois. Um limite
+ * vazio não restringe.
+ */
+export const isBetweenDays = (date: string, from: string, to: string) => {
+  if (!from && !to) return true;
+  const day = toDateString(new Date(date));
+  return (!from || day >= from) && (!to || day <= to);
+};
 
 /** Início do dia, no fuso do app, de uma data `AAAA-MM-DD`. */
 export const startOfDay = (date: string) =>

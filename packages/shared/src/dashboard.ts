@@ -47,8 +47,8 @@ export interface DashboardEntry {
  * vencimento da fatura, pelas despesas dela, e nunca pelos pagamentos.
  */
 export interface Dashboard extends DashboardTotals {
-  /** Quanto dos totais ainda não foi pago. Depósitos nunca ficam pendentes. */
-  pending: Omit<DashboardTotals, "depositsTotal">;
+  /** Quanto das despesas ainda não foi pago. */
+  pendingExpensesTotal: number;
   /** O que já foi recebido menos o que já foi pago, desde o início. */
   realBalance: number;
   /**

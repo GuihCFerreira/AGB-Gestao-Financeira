@@ -1,7 +1,7 @@
 "use client";
 
 import DataCard from "@/app/_components/data-card";
-import { DataTable } from "@/app/_components/ui/data-table";
+import FilterableTable from "@/app/_components/filterable-table";
 import {
   TRANSACTION_CATEGORY_LABELS,
   TRANSACTION_PAYMENT_METHOD_LABELS,
@@ -10,17 +10,23 @@ import { formatCurrency } from "@/app/_utils/currency";
 import { formatDate, type Transaction } from "@finance-ai/shared";
 import { transactionColumns } from "../_columns";
 import TransactionActions from "./transaction-actions";
-import TransactionStatus from "./transaction-status";
+import TransactionStatus, {
+  getTransactionStatusLabel,
+} from "./transaction-status";
 import TransactionTypeBadge from "./type-badge";
+
+const getType = ({ type }: Transaction) => type;
 
 interface TransactionsTableProps {
   transactions: Transaction[];
 }
 
 const TransactionsTable = ({ transactions }: TransactionsTableProps) => (
-  <DataTable
+  <FilterableTable
     columns={transactionColumns}
     data={transactions}
+    getType={getType}
+    getStatus={getTransactionStatusLabel}
     renderCard={(transaction) => (
       <DataCard
         title={transaction.name}

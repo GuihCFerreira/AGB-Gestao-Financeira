@@ -1,10 +1,6 @@
-import { PENDING_LABELS } from "@/app/_constants/transactions";
+import { PENDING_LABEL } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
-import {
-  type Dashboard,
-  type Period,
-  TransactionType,
-} from "@finance-ai/shared";
+import type { Dashboard, Period } from "@finance-ai/shared";
 import { PiggyBankIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import BalanceCard from "./balance-card";
 import SummaryCard from "./summary-card";
@@ -14,13 +10,13 @@ interface SummaryCardsProps {
   period: Period;
 }
 
-const getPendingDetail = (type: keyof typeof PENDING_LABELS, amount: number) =>
-  amount > 0
-    ? `${formatCurrency(amount)} ${PENDING_LABELS[type].toLowerCase()}`
-    : undefined;
-
 const SummaryCards = ({ dashboard, period }: SummaryCardsProps) => {
-  const { depositsTotal, investmentsTotal, expensesTotal, pending } = dashboard;
+  const {
+    depositsTotal,
+    investmentsTotal,
+    expensesTotal,
+    pendingExpensesTotal,
+  } = dashboard;
 
   return (
     <div className="space-y-6">
@@ -30,10 +26,6 @@ const SummaryCards = ({ dashboard, period }: SummaryCardsProps) => {
         <SummaryCard
           title="Investido"
           amount={investmentsTotal}
-          detail={getPendingDetail(
-            TransactionType.INVESTMENT,
-            pending.investmentsTotal,
-          )}
           icon={<PiggyBankIcon size={16} />}
         />
         <SummaryCard
@@ -44,10 +36,11 @@ const SummaryCards = ({ dashboard, period }: SummaryCardsProps) => {
         <SummaryCard
           title="Despesas"
           amount={expensesTotal}
-          detail={getPendingDetail(
-            TransactionType.EXPENSE,
-            pending.expensesTotal,
-          )}
+          detail={
+            pendingExpensesTotal > 0
+              ? `${formatCurrency(pendingExpensesTotal)} ${PENDING_LABEL.toLowerCase()}`
+              : undefined
+          }
           icon={<TrendingDownIcon size={16} className="text-red-500" />}
         />
       </div>

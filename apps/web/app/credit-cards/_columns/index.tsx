@@ -8,14 +8,7 @@ import {
 } from "@finance-ai/shared";
 import { ColumnDef } from "@tanstack/react-table";
 import InvoiceItemActions from "../_components/invoice-item-actions";
-
-export const getInvoiceItemType = ({ purchase }: InvoiceItem) => {
-  if (!purchase) return "Assinatura";
-  const { installment, installments } = purchase;
-  return installments > 1
-    ? `Parcela ${installment}/${installments}`
-    : "À vista";
-};
+import { getInvoiceItemType } from "../_components/invoice-item-type";
 
 export const getInvoiceColumns = (
   creditCards: CreditCard[],
@@ -36,15 +29,14 @@ export const getInvoiceColumns = (
     ),
   },
   {
-    accessorKey: "category",
+    id: "category",
+    accessorFn: ({ category }) => TRANSACTION_CATEGORY_LABELS[category],
     header: "Categoria",
-    cell: ({ row: { original: item } }) =>
-      TRANSACTION_CATEGORY_LABELS[item.category],
   },
   {
-    accessorKey: "purchase",
+    id: "type",
+    accessorFn: getInvoiceItemType,
     header: "Tipo",
-    cell: ({ row: { original: item } }) => getInvoiceItemType(item),
   },
   {
     accessorKey: "amount",
@@ -52,7 +44,7 @@ export const getInvoiceColumns = (
     cell: ({ row: { original: item } }) => formatCurrency(item.amount),
   },
   {
-    accessorKey: "actions",
+    id: "actions",
     header: "",
     cell: ({ row: { original: item } }) => (
       <InvoiceItemActions item={item} creditCards={creditCards} />

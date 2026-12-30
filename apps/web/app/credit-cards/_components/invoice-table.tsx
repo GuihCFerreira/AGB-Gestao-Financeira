@@ -2,7 +2,7 @@
 
 import DataCard from "@/app/_components/data-card";
 import PlannedBadge from "@/app/_components/planned-badge";
-import { DataTable } from "@/app/_components/ui/data-table";
+import FilterableTable from "@/app/_components/filterable-table";
 import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import {
@@ -11,8 +11,9 @@ import {
   type InvoiceItem,
 } from "@finance-ai/shared";
 import { useMemo } from "react";
-import { getInvoiceColumns, getInvoiceItemType } from "../_columns";
+import { getInvoiceColumns } from "../_columns";
 import InvoiceItemActions from "./invoice-item-actions";
+import { getInvoiceItemKind, getInvoiceItemType } from "./invoice-item-type";
 
 interface InvoiceTableProps {
   items: InvoiceItem[];
@@ -22,9 +23,10 @@ interface InvoiceTableProps {
 const InvoiceTable = ({ items, creditCards }: InvoiceTableProps) => {
   const columns = useMemo(() => getInvoiceColumns(creditCards), [creditCards]);
   return (
-    <DataTable
+    <FilterableTable
       columns={columns}
       data={items}
+      getType={getInvoiceItemKind}
       renderCard={(item) => (
         <DataCard
           title={item.name}

@@ -5,9 +5,22 @@ import {
   getCurrentPeriod,
   getMonthDateRange,
   getNextReferenceMonth,
+  isBetweenDays,
   monthSchema,
   yearSchema,
 } from "./date";
+
+it.each([
+  ["", "", true],
+  ["2026-06-10", "2026-06-10", true],
+  ["2026-06-11", "", false],
+  ["", "2026-06-09", false],
+  ["2026-06-01", "", true],
+  ["2026-06-20", "2026-06-01", false],
+])("isBetweenDays de %j até %j é %s", (from, to, expected) => {
+  // Ainda é dia 10 em São Paulo.
+  expect(isBetweenDays("2026-06-11T02:59:00.000Z", from, to)).toBe(expected);
+});
 
 describe("getMonthDateRange", () => {
   it("usa a virada do mês no fuso de São Paulo", () => {
