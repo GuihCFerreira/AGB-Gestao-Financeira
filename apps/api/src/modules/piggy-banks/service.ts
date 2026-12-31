@@ -2,7 +2,6 @@ import {
   CategoryRole,
   getPiggyBankDepositName,
   getPiggyBankWithdrawalName,
-  type PiggyBank,
   type PiggyBankDetails,
   type PiggyBankEntryForm,
   type PiggyBankForm,
@@ -11,17 +10,23 @@ import {
   TransactionPaymentMethod,
   TransactionType,
 } from "@finance-ai/shared";
-import {
-  Prisma,
-  type PiggyBank as PiggyBankRecord,
-  type PrismaClient,
-} from "@prisma/client";
-import { sumAmounts, ZERO } from "../../lib/amounts";
+import { Prisma, type PrismaClient } from "@prisma/client";
+import type { AppContext } from "../../app";
+import { sumAmounts } from "../../lib/amounts";
 import { HttpError } from "../../lib/errors";
 import {
   serializeTransaction,
   transactionInclude,
 } from "../transactions/serialize";
+import { getPlanQuota } from "../piggy-bank-plans/quota";
+import { discardOptions, getPlans } from "../piggy-bank-plans/service";
+import {
+  assertIsActive,
+  getPiggyBank,
+  lockPiggyBank,
+  lockPiggyBanks,
+  toPiggyBanks,
+} from "./records";
 
 type Db = Prisma.TransactionClient;
 
@@ -29,35 +34,6 @@ const newestFirst = [
   { date: "desc" },
   { createdAt: "desc" },
 ] satisfies Prisma.TransactionOrderByWithRelationInput[];
-
-/** Junta os totais, que saem sempre dos lançamentos. */
-const toPiggyBanks = async (
-  db: Db,
-  records: PiggyBankRecord[],
-): Promise<PiggyBank[]> => {
-  const totals = await db.transaction.groupBy({
-    by: ["piggyBankId", "type"],
-    where: { piggyBankId: { in: records.map(({ id }) => id) } },
-    _sum: { amount: true },
-  });
-  return records.map(({ id, name, targetAmount, endDate, archivedAt }) => {
-    const getTotal = (type: TransactionType) =>
-      totals.find((total) => total.piggyBankId === id && total.type === type)
-        ?._sum.amount ?? ZERO;
-    const deposited = getTotal(TransactionType.INVESTMENT);
-    const withdrawn = getTotal(TransactionType.DEPOSIT);
-    return {
-      id,
-      name,
-      targetAmount: targetAmount?.toNumber() ?? null,
-      endDate,
-      isArchived: archivedAt !== null,
-      depositedTotal: deposited.toNumber(),
-      withdrawnTotal: withdrawn.toNumber(),
-      available: deposited.sub(withdrawn).toNumber(),
-    };
-  });
-};
 
 export const getPiggyBanks = async (db: Db, userId: string) =>
   toPiggyBanks(
@@ -68,15 +44,8 @@ export const getPiggyBanks = async (db: Db, userId: string) =>
     }),
   );
 
-const getPiggyBank = async (db: Db, userId: string, id: string) => {
-  const record = await db.piggyBank.findFirst({ where: { id, userId } });
-  if (!record) throw new HttpError(404, "Cofrinho não encontrado");
-  const [piggyBank] = await toPiggyBanks(db, [record]);
-  return piggyBank!;
-};
-
 export const getPiggyBankDetails = async (
-  db: Db,
+  { db, env }: AppContext,
   userId: string,
   id: string,
 ): Promise<PiggyBankDetails> => {
@@ -89,6 +58,8 @@ export const getPiggyBankDetails = async (
   return {
     ...piggyBank,
     transactions: transactions.map(serializeTransaction),
+    plans: await getPlans(db, id),
+    planQuota: env.OPENAI_API_KEY ? await getPlanQuota(db, userId) : null,
   };
 };
 
@@ -116,32 +87,6 @@ export const getPiggyBankSummary = async (
     unassignedTotal: unassignedTotal.toNumber(),
     unassigned: unassigned.map(serializeTransaction),
   };
-};
-
-/**
- * Segura os cofrinhos até o fim da transação, para dois saques ao mesmo tempo
- * não passarem do disponível. A ordem fixa evita que dois pedidos se travem.
- */
-const lockPiggyBanks = async (tx: Db, ids: (string | null)[]) => {
-  const uniqueIds = [...new Set(ids)].filter((id) => id !== null).sort();
-  for (const id of uniqueIds) {
-    await tx.$queryRaw`SELECT "id" FROM "PiggyBank" WHERE "id" = ${id} FOR UPDATE`;
-  }
-  return uniqueIds;
-};
-
-const lockPiggyBank = async (tx: Db, userId: string, id: string) => {
-  await lockPiggyBanks(tx, [id]);
-  return getPiggyBank(tx, userId, id);
-};
-
-const assertIsActive = ({ name, isArchived }: PiggyBank) => {
-  if (isArchived) {
-    throw new HttpError(
-      409,
-      `O cofrinho ${name} está arquivado. Desarquive antes.`,
-    );
-  }
 };
 
 /**
@@ -235,6 +180,19 @@ export const updatePiggyBank = (
   db.$transaction(async (tx) => {
     const previous = await lockPiggyBank(tx, userId, id);
     await assertNameIsAvailable(tx, userId, data.name, id);
+    if (
+      data.targetAmount !== previous.targetAmount ||
+      data.endDate !== previous.endDate
+    ) {
+      if (previous.hasActivePlan) {
+        throw new HttpError(
+          409,
+          "Exclua o plano ativo para mudar a meta ou a data final.",
+        );
+      }
+      // Foram gerados para a meta e o prazo de antes.
+      await discardOptions(tx, id);
+    }
     await tx.piggyBank.update({ where: { id }, data });
     // Os lançamentos criados pelo cofrinho levam o nome dele.
     for (const getName of [

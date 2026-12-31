@@ -119,6 +119,9 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 | POST   | `/piggy-banks/:id/deposits`                             | Deposita, criando um investimento                       |
 | POST   | `/piggy-banks/:id/withdrawals`                          | Saca, criando um depósito                               |
 | PUT    | `/transactions/:id/piggy-bank`                          | Move um investimento para um cofrinho                   |
+| POST   | `/piggy-banks/:id/plans`                                | Gera os planos mensais, com ou sem IA                   |
+| POST   | `/piggy-banks/:id/plans/:planId/choice`                 | Escolhe um dos últimos planos gerados                   |
+| DELETE | `/piggy-banks/:id/plan`                                 | Exclui o plano ativo                                    |
 | GET    | `/ai-reports/quota`                                     | Quantos relatórios de IA restam e quando a cota volta   |
 | POST   | `/ai-reports`                                           | Gera o relatório de IA do mês                           |
 | POST   | `/webhooks/clerk`                                       | Recebe o evento `user.deleted` do Clerk                 |
@@ -136,6 +139,12 @@ Um cofrinho agrupa investimentos, com ou sem meta, e as regras ficam em `package
 O disponível é o total depositado menos os saques, e nenhuma mudança pode deixá-lo negativo. A meta conta só o que foi depositado, então um saque não reduz a porcentagem. O saque soma no saldo real e na receita do mês, sem reduzir o investido.
 
 Excluir um cofrinho deixa os investimentos dele sem nenhum. Depois do primeiro saque, ele só pode ser arquivado. Arquivado, não recebe depósitos nem saques, mas continua no total guardado. Investimentos não podem ter data futura.
+
+### Plano mensal
+
+Um cofrinho com meta pode ter um plano, que divide entre os meses o que falta depositar. Cada geração traz até três modelos (igual, crescente gradual e crescente com patamar), e um só fica ativo, em `activePlanId`. Os outros ficam para consulta. Um plano não é editado: com um ativo, a meta e a data final ficam travadas até ele ser excluído.
+
+As regras de cada modelo ficam em `packages/shared/src/piggy-bank-plan.ts`, com os valores em centavos inteiros. Tudo o que a IA responde passa por `getPlanProblem`. Se algo estiver errado, ela tem uma chance de corrigir, e o que ainda faltar é calculado por `calculatePlan`, sem os textos. O mesmo vale sem a `OPENAI_API_KEY`, com a IA fora do ar ou com a cota esgotada. São três gerações com IA por semana para cada pessoa, contadas em `AiPlanGeneration`, e uma que não aproveitou nada da IA não conta. Para a IA vão só o valor, os meses, o teto e os modelos.
 
 ## Relatório de IA
 

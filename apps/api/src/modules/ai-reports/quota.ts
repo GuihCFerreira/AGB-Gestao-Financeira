@@ -10,7 +10,7 @@ import type {
   Prisma,
   PrismaClient,
 } from "@prisma/client";
-import { addHours, subHours } from "date-fns";
+import { getUsage, inCurrentCycle, lockUsage } from "../../lib/ai-usage";
 import { HttpError } from "../../lib/errors";
 
 /** Relatório como a API devolve, ou `null` se o texto não foi guardado. */
@@ -23,39 +23,33 @@ const serializeReport = ({
     ? { report: content, referenceMonth, createdAt: createdAt.toISOString() }
     : null;
 
-/** Início do ciclo atual, se houver um, e os relatórios dele, dos mais novos. */
+const RULE = { limit: AI_REPORTS_PER_CYCLE, hours: AI_REPORT_CYCLE_HOURS };
+
+/** Relatórios do ciclo atual, do mais novo ao mais antigo, e a cota. */
 const getCycle = async (
   db: Prisma.TransactionClient,
   userId: string,
   now: Date,
 ) => {
-  // Um ciclo só começa quando o anterior acaba, então todos são do mesmo.
   const reports = await db.aiReport.findMany({
-    where: {
-      userId,
-      cycleStartedAt: { gt: subHours(now, AI_REPORT_CYCLE_HOURS) },
-    },
+    where: { userId, cycleStartedAt: inCurrentCycle(RULE.hours, now) },
     orderBy: { createdAt: "desc" },
   });
-  return {
-    startedAt: reports[0]?.cycleStartedAt ?? null,
-    used: reports.length,
-    reports,
-  };
+  return { reports, ...getUsage(reports, RULE) };
 };
-
-const getRenewalDate = (startedAt: Date) =>
-  addHours(startedAt, AI_REPORT_CYCLE_HOURS);
 
 export const getQuota = async (
   db: PrismaClient,
   userId: string,
 ): Promise<AiReportQuota> => {
-  const { startedAt, used, reports } = await getCycle(db, userId, new Date());
-  const remaining = Math.max(AI_REPORTS_PER_CYCLE - used, 0);
+  const { reports, remaining, renewsAt } = await getCycle(
+    db,
+    userId,
+    new Date(),
+  );
   return {
     remaining,
-    renewsAt: startedAt && getRenewalDate(startedAt).toISOString(),
+    renewsAt: renewsAt && renewsAt.toISOString(),
     // Um que ainda está sendo gerado não tem texto, então vale o anterior.
     lastReport:
       remaining === 0
@@ -68,14 +62,13 @@ export const getQuota = async (
 /** Registra o uso de um relatório, ou recusa se a cota do ciclo acabou. */
 export const reserveReport = (db: PrismaClient, userId: string) =>
   db.$transaction(async (tx) => {
-    // Um pedido por vez, para que dois simultâneos não passem do limite.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}))`;
+    await lockUsage(tx, userId);
     const now = new Date();
-    const { startedAt, used } = await getCycle(tx, userId, now);
-    if (startedAt && used >= AI_REPORTS_PER_CYCLE) {
+    const { startedAt, remaining, renewsAt } = await getCycle(tx, userId, now);
+    if (renewsAt && remaining === 0) {
       throw new HttpError(
         429,
-        `Você já gerou os ${AI_REPORTS_PER_CYCLE} relatórios disponíveis. O próximo libera em ${formatDateTime(getRenewalDate(startedAt))}.`,
+        `Você já gerou os ${AI_REPORTS_PER_CYCLE} relatórios disponíveis. O próximo libera em ${formatDateTime(renewsAt)}.`,
       );
     }
     return tx.aiReport.create({

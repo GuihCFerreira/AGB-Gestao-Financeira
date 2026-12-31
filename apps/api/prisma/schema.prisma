@@ -174,7 +174,54 @@ model PiggyBank {
   updatedAt    DateTime      @updatedAt
   transactions Transaction[]
 
+  plans        PiggyBankPlan[] @relation("Plans")
+  // Uma coluna aqui, em vez de uma marca no plano, garante um só ativo.
+  activePlanId String?         @unique
+  activePlan   PiggyBankPlan?  @relation("ActivePlan", fields: [activePlanId], references: [id], onDelete: SetNull)
+
   @@unique([userId, name])
+}
+
+enum PiggyBankPlanModel {
+  EQUAL
+  GRADUAL
+  PLATEAU
+}
+
+model PiggyBankPlan {
+  id             String             @id @default(cuid())
+  piggyBankId    String
+  piggyBank      PiggyBank          @relation("Plans", fields: [piggyBankId], references: [id], onDelete: Cascade)
+  activeIn       PiggyBank?         @relation("ActivePlan")
+  model          PiggyBankPlanModel
+  startMonth     String // AAAA-MM
+  endDate        String // AAAA-MM-DD
+  monthlyCeiling Decimal?           @db.Decimal(10, 2)
+  // Valor de cada mês em centavos, a partir de startMonth. Um Int não comporta
+  // a maior meta aceita.
+  amounts        BigInt[]
+  // Textos da IA. Vazios quando os valores foram calculados sem ela.
+  summary        String?
+  strength       String?
+  caution        String?
+  // Só os da última geração, até um ser escolhido.
+  isSelectable   Boolean            @default(true)
+  chosenAt       DateTime?
+  createdAt      DateTime           @default(now())
+
+  @@index([piggyBankId])
+}
+
+// Uma geração de planos com a IA. Fica à parte dos planos porque excluir um
+// deles não devolve a cota.
+model AiPlanGeneration {
+  id             String   @id @default(cuid())
+  userId         String
+  createdAt      DateTime @default(now())
+  // Quando foi pedida a primeira geração da semana em que esta entrou.
+  cycleStartedAt DateTime
+
+  @@index([userId, cycleStartedAt])
 }
 
 model Subscription {

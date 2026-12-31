@@ -14,6 +14,7 @@ import HistoryTable from "../_components/history-table";
 import PiggyBankActions from "../_components/piggy-bank-actions";
 import PiggyBankBadge from "../_components/piggy-bank-badge";
 import PiggyBankGoal from "../_components/piggy-bank-goal";
+import PlanSection from "../_components/plan-section";
 
 const getPiggyBank = async (id: string): Promise<PiggyBankDetails> => {
   if (!piggyBankIdSchema.safeParse(id).success) notFound();
@@ -27,15 +28,23 @@ const getPiggyBank = async (id: string): Promise<PiggyBankDetails> => {
 
 interface PiggyBankPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ plan?: string | string[] }>;
 }
 
-const PiggyBankPage = async ({ params }: PiggyBankPageProps) => {
+const PiggyBankPage = async ({ params, searchParams }: PiggyBankPageProps) => {
   const { userId } = await auth();
   if (!userId) redirect("/login");
 
-  const { transactions, ...piggyBank } = await getPiggyBank((await params).id);
-  const { name, isArchived, depositedTotal, withdrawnTotal, available } =
-    piggyBank;
+  const piggyBank = await getPiggyBank((await params).id);
+  const { plan } = await searchParams;
+  const {
+    name,
+    isArchived,
+    depositedTotal,
+    withdrawnTotal,
+    available,
+    transactions,
+  } = piggyBank;
 
   return (
     <PageShell>
@@ -93,6 +102,7 @@ const PiggyBankPage = async ({ params }: PiggyBankPageProps) => {
             </div>
             <PiggyBankGoal piggyBank={piggyBank} />
           </Card>
+          <PlanSection piggyBank={piggyBank} isGenerating={plan === "new"} />
           <section className="space-y-4">
             <h2 className="text-lg font-bold">Histórico</h2>
             <HistoryTable entries={transactions} />

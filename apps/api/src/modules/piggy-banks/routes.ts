@@ -26,8 +26,9 @@ const transactionParamsSchema = z.object({ id: transactionIdSchema });
 
 export const piggyBankRoutes: FastifyPluginAsync<AppContext> = async (
   app,
-  { db },
+  context,
 ) => {
+  const { db } = context;
   app.get("/piggy-banks", ({ userId }) => getPiggyBanks(db, userId));
 
   app.get("/piggy-banks/summary", ({ userId }) =>
@@ -35,7 +36,7 @@ export const piggyBankRoutes: FastifyPluginAsync<AppContext> = async (
   );
 
   app.get("/piggy-banks/:id", ({ userId, params }) =>
-    getPiggyBankDetails(db, userId, paramsSchema.parse(params).id),
+    getPiggyBankDetails(context, userId, paramsSchema.parse(params).id),
   );
 
   app.post("/piggy-banks", async ({ userId, body }, reply) => {

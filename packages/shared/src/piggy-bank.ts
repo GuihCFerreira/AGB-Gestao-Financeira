@@ -8,6 +8,7 @@ import {
   startOfDay,
 } from "./date";
 import { toCents } from "./money";
+import type { AiPlanQuota, PiggyBankPlan } from "./piggy-bank-plan";
 import { type Transaction, transactionFormSchema } from "./transaction";
 
 export const piggyBankIdSchema = z.cuid({ error: "Escolha um cofrinho." });
@@ -51,6 +52,8 @@ export interface PiggyBank {
   /** `AAAA-MM-DD` */
   endDate: string | null;
   isArchived: boolean;
+  /** Com um plano ativo, a meta e a data final não podem mudar. */
+  hasActivePlan: boolean;
   /** Soma dos depósitos. Não diminui com os saques e é a base da meta. */
   depositedTotal: number;
   withdrawnTotal: number;
@@ -61,6 +64,10 @@ export interface PiggyBank {
 export interface PiggyBankDetails extends PiggyBank {
   /** Investimentos (depósitos) e depósitos (saques), do mais recente ao mais antigo. */
   transactions: Transaction[];
+  /** Do mais recente ao mais antigo. */
+  plans: PiggyBankPlan[];
+  /** Vazio quando a IA não está configurada na API. */
+  planQuota: AiPlanQuota | null;
 }
 
 /** O total guardado é sempre a soma das outras duas partes. */

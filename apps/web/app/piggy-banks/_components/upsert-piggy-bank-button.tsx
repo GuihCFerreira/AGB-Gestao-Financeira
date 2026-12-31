@@ -30,6 +30,7 @@ import {
 } from "@finance-ai/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PencilIcon, PiggyBankIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -48,20 +49,37 @@ const PiggyBankForm = ({ piggyBank, onSaved }: PiggyBankFormProps) => {
     },
   });
 
-  const onSubmit = async (data: PiggyBankFormValues) => {
+  const { push } = useRouter();
+  const targetAmount = form.watch("targetAmount");
+  const { isSubmitting } = form.formState;
+
+  const save = async (data: PiggyBankFormValues) => {
+    let id: string | undefined;
     const isSaved = await runAction(
-      () => upsertPiggyBank(data, piggyBank?.id),
+      async () => {
+        const result = await upsertPiggyBank(data, piggyBank?.id);
+        id = result.data;
+        return result;
+      },
       {
         success: `Cofrinho ${piggyBank ? "atualizado" : "criado"} com sucesso!`,
         error: "Erro ao salvar cofrinho.",
       },
     );
     if (isSaved) onSaved();
+    return isSaved ? id : undefined;
   };
+
+  const createAndPlan = async (data: PiggyBankFormValues) => {
+    const id = await save(data);
+    if (id) push(`/piggy-banks/${id}?plan=new`);
+  };
+
+  const canPlan = !piggyBank && Boolean(targetAmount);
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(save)} className="space-y-6">
         <FormField
           control={form.control}
           name="name"
@@ -90,6 +108,7 @@ const PiggyBankForm = ({ piggyBank, onSaved }: PiggyBankFormProps) => {
                       field.onChange(floatValue ?? null)
                     }
                     onBlur={field.onBlur}
+                    disabled={piggyBank?.hasActivePlan}
                   />
                 </FormControl>
                 <FormMessage />
@@ -111,6 +130,7 @@ const PiggyBankForm = ({ piggyBank, onSaved }: PiggyBankFormProps) => {
                     onChange={({ target }) =>
                       field.onChange(target.value || null)
                     }
+                    disabled={piggyBank?.hasActivePlan}
                   />
                 </FormControl>
                 <FormMessage />
@@ -118,13 +138,31 @@ const PiggyBankForm = ({ piggyBank, onSaved }: PiggyBankFormProps) => {
             )}
           />
         </div>
-        <DialogFooter className="flex-row justify-end max-sm:[&>button]:flex-1">
+        {piggyBank?.hasActivePlan && (
+          <p className="text-muted-foreground text-sm">
+            Exclua o plano mensal para poder mudar a meta ou a data final.
+          </p>
+        )}
+        <DialogFooter className="flex-row flex-wrap justify-end gap-2 sm:space-x-0 max-sm:[&>button]:flex-1">
           <DialogClose asChild>
             <Button variant="outline">Cancelar</Button>
           </DialogClose>
-          <Button disabled={form.formState.isSubmitting}>
+          <Button
+            variant={canPlan ? "outline" : "default"}
+            disabled={isSubmitting}
+          >
             {piggyBank ? "Atualizar" : "Criar"}
           </Button>
+          {canPlan && (
+            <Button
+              type="button"
+              className="max-sm:order-first max-sm:!basis-full"
+              disabled={isSubmitting}
+              onClick={form.handleSubmit(createAndPlan)}
+            >
+              Criar e gerar plano
+            </Button>
+          )}
         </DialogFooter>
       </form>
     </Form>

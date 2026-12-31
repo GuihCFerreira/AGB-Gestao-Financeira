@@ -43,6 +43,7 @@ describe("sortPiggyBanks", () => {
     targetAmount,
     endDate,
     isArchived: false,
+    hasActivePlan: false,
     depositedTotal,
     withdrawnTotal,
     available: depositedTotal - withdrawnTotal,

@@ -89,10 +89,13 @@ describe("cadastro", () => {
       name: "Monitor novo",
       ...fields,
       isArchived: false,
+      hasActivePlan: false,
       depositedTotal: 0,
       withdrawnTotal: 0,
       available: 0,
       transactions: [],
+      plans: [],
+      planQuota: null,
     });
     const changes = {
       name: "Viagem",

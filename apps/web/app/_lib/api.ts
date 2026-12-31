@@ -18,6 +18,7 @@ import type {
   PiggyBankDetails,
   PiggyBankEntryForm,
   PiggyBankForm,
+  PiggyBankPlanForm,
   PiggyBankSummary,
   PurchaseForm,
   PurchaseScope,
@@ -269,6 +270,15 @@ export const api = {
       `${getPiggyBankPath(id)}/withdrawals`,
       body,
     ),
+  generatePiggyBankPlans: (id: string, body: PiggyBankPlanForm) =>
+    request<void>("POST", `${getPiggyBankPath(id)}/plans`, body),
+  choosePiggyBankPlan: (id: string, planId: string) =>
+    request<void>(
+      "POST",
+      `${getPiggyBankPath(id)}/plans/${encodeURIComponent(planId)}/choice`,
+    ),
+  deletePiggyBankPlan: (id: string) =>
+    request<void>("DELETE", `${getPiggyBankPath(id)}/plan`),
   moveInvestment: (transactionId: string, body: MovePiggyBank) =>
     request<void>(
       "PUT",

@@ -106,6 +106,7 @@ export const resetDatabase = () =>
     db.subscription.deleteMany(),
     db.creditCard.deleteMany(),
     db.aiReport.deleteMany(),
+    db.aiPlanGeneration.deleteMany(),
     db.category.deleteMany(),
     db.piggyBank.deleteMany(),
     db.category.createMany({

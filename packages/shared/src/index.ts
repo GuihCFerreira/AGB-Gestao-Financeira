@@ -5,6 +5,7 @@ export * from "./dashboard";
 export * from "./date";
 export * from "./money";
 export * from "./piggy-bank";
+export * from "./piggy-bank-plan";
 export * from "./purchase";
 export * from "./receivable";
 export * from "./subscription";

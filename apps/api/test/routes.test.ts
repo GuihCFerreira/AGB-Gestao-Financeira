@@ -446,7 +446,11 @@ describe("webhook do Clerk", () => {
       headers: alice,
       payload: { date: "2026-01-10", deposit: true },
     });
+    await db.aiPlanGeneration.create({
+      data: { userId: "user_alice", cycleStartedAt: new Date() },
+    });
     expect((await sendUserDeleted(WEBHOOK_SECRET)).statusCode).toBe(200);
+    expect(await db.aiPlanGeneration.count()).toBe(0);
     // Antes de listar, porque um novo acesso cria as iniciais de novo.
     const where = { userId: "user_alice" };
     expect(await db.category.count({ where })).toBe(0);
