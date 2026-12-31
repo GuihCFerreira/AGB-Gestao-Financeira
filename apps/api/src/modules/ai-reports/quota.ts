@@ -1,14 +1,29 @@
 import {
   AI_REPORT_CYCLE_HOURS,
   AI_REPORTS_PER_CYCLE,
+  type AiReport,
   type AiReportQuota,
   formatDateTime,
 } from "@finance-ai/shared";
-import type { Prisma, PrismaClient } from "@prisma/client";
+import type {
+  AiReport as AiReportRecord,
+  Prisma,
+  PrismaClient,
+} from "@prisma/client";
 import { addHours, subHours } from "date-fns";
 import { HttpError } from "../../lib/errors";
 
-/** Início do ciclo atual, se houver um, e quantos relatórios ele já teve. */
+/** Relatório como a API devolve, ou `null` se o texto não foi guardado. */
+const serializeReport = ({
+  content,
+  referenceMonth,
+  createdAt,
+}: AiReportRecord): AiReport | null =>
+  content && referenceMonth
+    ? { report: content, referenceMonth, createdAt: createdAt.toISOString() }
+    : null;
+
+/** Início do ciclo atual, se houver um, e os relatórios dele, dos mais novos. */
 const getCycle = async (
   db: Prisma.TransactionClient,
   userId: string,
@@ -20,10 +35,12 @@ const getCycle = async (
       userId,
       cycleStartedAt: { gt: subHours(now, AI_REPORT_CYCLE_HOURS) },
     },
+    orderBy: { createdAt: "desc" },
   });
   return {
     startedAt: reports[0]?.cycleStartedAt ?? null,
     used: reports.length,
+    reports,
   };
 };
 
@@ -34,10 +51,17 @@ export const getQuota = async (
   db: PrismaClient,
   userId: string,
 ): Promise<AiReportQuota> => {
-  const { startedAt, used } = await getCycle(db, userId, new Date());
+  const { startedAt, used, reports } = await getCycle(db, userId, new Date());
+  const remaining = Math.max(AI_REPORTS_PER_CYCLE - used, 0);
   return {
-    remaining: Math.max(AI_REPORTS_PER_CYCLE - used, 0),
+    remaining,
     renewsAt: startedAt && getRenewalDate(startedAt).toISOString(),
+    // Um que ainda está sendo gerado não tem texto, então vale o anterior.
+    lastReport:
+      remaining === 0
+        ? (reports.map(serializeReport).find((report) => report !== null) ??
+          null)
+        : null,
   };
 };
 

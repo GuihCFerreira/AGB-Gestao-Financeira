@@ -209,6 +209,10 @@ model AiReport {
   // Quando foi pedido o primeiro relatório do ciclo de 24h em que este entrou.
   // Vazio nos anteriores a essa regra, que não contam na cota.
   cycleStartedAt DateTime?
+  // Mês analisado, como AAAA-MM, e o texto. Vazios enquanto o relatório é gerado
+  // e nos anteriores a estas colunas.
+  referenceMonth String?
+  content        String?
 
   @@index([userId, cycleStartedAt])
 }

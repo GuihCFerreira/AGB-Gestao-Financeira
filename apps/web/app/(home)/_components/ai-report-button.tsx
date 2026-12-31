@@ -16,8 +16,10 @@ import { generateAiReport } from "@/app/_actions/ai-report";
 import {
   AI_REPORT_RETRIES,
   AI_REPORTS_PER_CYCLE,
+  type AiReport,
   type AiReportQuota,
   formatDateTime,
+  formatReferenceMonth,
   type Period,
 } from "@finance-ai/shared";
 import { useRouter } from "next/navigation";
@@ -42,7 +44,9 @@ const getQuotaMessage = ({ remaining, renewsAt }: AiReportQuota) => {
 
 const AiReportButton = ({ period, quota }: AiReportButtonProps) => {
   const { refresh } = useRouter();
-  const [report, setReport] = useState<string | null>(null);
+  const [generatedReport, setGeneratedReport] = useState<AiReport | null>(null);
+  // Com a cota esgotada, vale o último salvo, mesmo que de outro aparelho.
+  const report = quota.lastReport ?? generatedReport;
   const [reportIsLoading, setReportIsLoading] = useState(false);
 
   const handleGenerateReportClick = async () => {
@@ -53,7 +57,7 @@ const AiReportButton = ({ period, quota }: AiReportButtonProps) => {
         toast.error(result.error);
         return;
       }
-      setReport(result.report);
+      setGeneratedReport(result);
     } catch (error) {
       console.error(error);
       toast.error("Não foi possível gerar o relatório. Tente novamente.");
@@ -79,8 +83,14 @@ const AiReportButton = ({ period, quota }: AiReportButtonProps) => {
             sobre suas finanças.
           </DialogDescription>
         </DialogHeader>
-        <div className="prose prose-h3:text-white prose-h4:text-white prose-strong:text-white max-h-[50dvh] overflow-y-auto text-white sm:max-h-[450px]">
-          <Markdown>{report}</Markdown>
+        {report && (
+          <p className="text-muted-foreground text-sm">
+            Relatório de {formatReferenceMonth(report.referenceMonth)}, gerado
+            em {formatDateTime(report.createdAt)}.
+          </p>
+        )}
+        <div className="prose prose-blockquote:text-white prose-h3:text-white prose-h4:text-white prose-strong:text-white max-h-[50dvh] overflow-y-auto text-white sm:max-h-[450px]">
+          <Markdown>{report?.report}</Markdown>
         </div>
         <p className="text-muted-foreground text-sm" aria-live="polite">
           {getQuotaMessage(quota)}

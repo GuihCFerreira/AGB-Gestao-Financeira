@@ -6,6 +6,9 @@ export const AI_REPORT_CYCLE_HOURS = 24;
 
 export interface AiReport {
   report: string;
+  /** Mês analisado, como `AAAA-MM`. */
+  referenceMonth: string;
+  createdAt: string;
 }
 
 export interface AiReportQuota {
@@ -13,4 +16,6 @@ export interface AiReportQuota {
   remaining: number;
   /** Quando a cota volta inteira, ou `null` se nenhum foi usado no ciclo. */
   renewsAt: string | null;
+  /** O último gerado, para consulta. Só vem quando a cota acabou. */
+  lastReport: AiReport | null;
 }

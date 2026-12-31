@@ -1,4 +1,8 @@
-import { type AiReport, periodSchema } from "@finance-ai/shared";
+import {
+  type AiReport,
+  periodSchema,
+  toReferenceMonth,
+} from "@finance-ai/shared";
 import type { FastifyPluginAsync } from "fastify";
 import type { AppContext } from "../../app";
 import { getQuota, reserveReport } from "./quota";
@@ -17,7 +21,13 @@ export const aiReportRoutes: FastifyPluginAsync<AppContext> = async (
     // Registra o uso antes de gerar e devolve a cota se a geração falhar.
     const reservation = await reserveReport(db, userId);
     try {
-      return { report: await createReport({ db, env, userId, period }) };
+      const report = await createReport({ db, env, userId, period });
+      const referenceMonth = toReferenceMonth(period);
+      const { createdAt } = await db.aiReport.update({
+        where: { id: reservation.id },
+        data: { content: report, referenceMonth },
+      });
+      return { report, referenceMonth, createdAt: createdAt.toISOString() };
     } catch (error) {
       await db.aiReport.delete({ where: { id: reservation.id } });
       throw error;

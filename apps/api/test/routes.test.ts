@@ -240,14 +240,15 @@ describe("dashboard", () => {
 });
 
 describe("relatório de IA", () => {
-  const createReport = (headers = alice) =>
+  const createReport = (headers = alice, payload = period) =>
     app.inject({
       method: "POST",
       url: "/ai-reports",
       headers,
-      payload: period,
+      payload,
     });
 
+  const FULL_QUOTA = { remaining: 3, renewsAt: null, lastReport: null };
   const getQuota = async (headers = alice) =>
     (await app.inject({ url: "/ai-reports/quota", headers })).json();
   /** Passa o tempo, mudando a data do que já foi gerado. */
@@ -263,7 +264,7 @@ describe("relatório de IA", () => {
   };
 
   it("libera um relatório e mais dois, e só volta 24h depois do primeiro", async () => {
-    expect(await getQuota()).toEqual({ remaining: 3, renewsAt: null });
+    expect(await getQuota()).toEqual(FULL_QUOTA);
     const first = await createReport();
     expect(first.statusCode).toBe(200);
     expect(first.json().report).toContain("Relatório de exemplo");
@@ -275,7 +276,7 @@ describe("relatório de IA", () => {
     expect((await getQuota()).remaining).toBe(1);
     expect((await createReport()).statusCode).toBe(200);
     // As novas tentativas não adiam a renovação.
-    expect(await getQuota()).toEqual({
+    expect(await getQuota()).toMatchObject({
       remaining: 0,
       renewsAt: subHours(renewsAt, 20).toISOString(),
     });
@@ -290,7 +291,7 @@ describe("relatório de IA", () => {
     expect((await createReport()).statusCode).toBe(429);
     await passHours(0.2);
     // Os últimos foram há 4h, mas a cota volta inteira.
-    expect(await getQuota()).toEqual({ remaining: 3, renewsAt: null });
+    expect(await getQuota()).toEqual(FULL_QUOTA);
     expect((await createReport()).statusCode).toBe(200);
     expect((await createReport()).statusCode).toBe(200);
     expect((await createReport()).statusCode).toBe(200);
@@ -304,6 +305,33 @@ describe("relatório de IA", () => {
     expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([
       200, 200, 200, 429, 429,
     ]);
+  });
+
+  it("devolve o último relatório só quando a cota acaba", async () => {
+    await createReport();
+    await createReport();
+    expect((await getQuota()).lastReport).toBeNull();
+    const last = await createReport(alice, { year: "2026", month: "02" });
+    expect(last.json()).toMatchObject({ referenceMonth: "2026-02" });
+    expect((await getQuota()).lastReport).toEqual(last.json());
+    expect((await getQuota(bob)).lastReport).toBeNull();
+
+    await passHours(24.1);
+    expect(await getQuota()).toEqual(FULL_QUOTA);
+  });
+
+  it("ignora o que está sendo gerado e os que não têm o texto salvo", async () => {
+    const reserve = () =>
+      db.aiReport.create({
+        data: { userId: "user_alice", cycleStartedAt: new Date() },
+      });
+    await reserve();
+    const saved = await createReport();
+    await reserve();
+    expect((await getQuota()).lastReport).toEqual(saved.json());
+
+    await db.aiReport.updateMany({ data: { content: null } });
+    expect(await getQuota()).toMatchObject({ remaining: 0, lastReport: null });
   });
 
   it("não conta os relatórios anteriores a essa regra", async () => {
@@ -325,7 +353,7 @@ describe("relatório de IA", () => {
     vi.unstubAllGlobals();
     await openAiApp.close();
     expect(response.statusCode).toBe(500);
-    expect(await getQuota()).toEqual({ remaining: 3, renewsAt: null });
+    expect(await getQuota()).toEqual(FULL_QUOTA);
   });
 });
 

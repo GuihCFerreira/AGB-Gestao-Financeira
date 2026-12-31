@@ -139,7 +139,7 @@ Excluir um cofrinho deixa os investimentos dele sem nenhum. Depois do primeiro s
 
 ## Relatório de IA
 
-Cada pessoa pode gerar um relatório por dia e, se não gostar, pedir até mais dois. O primeiro abre um ciclo de 24h, gravado em `cycleStartedAt`, e a cota volta inteira quando ele acaba, sem depender da hora dos outros. Se a geração falhar, o uso é devolvido. O limite fica em `packages/shared/src/ai-report.ts`.
+Cada pessoa pode gerar um relatório por dia e, se não gostar, pedir até mais dois. O primeiro abre um ciclo de 24h, gravado em `cycleStartedAt`, e a cota volta inteira quando ele acaba, sem depender da hora dos outros. Se a geração falhar, o uso é devolvido. Com a cota esgotada, a tela mostra o último relatório gerado, que fica salvo com o mês analisado. O limite fica em `packages/shared/src/ai-report.ts`.
 
 ## Saldos
 
