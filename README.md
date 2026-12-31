@@ -109,15 +109,33 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 | DELETE | `/receivables/:id/people/:personId/payment`             | Desmarca um pagamento ainda não lançado                 |
 | POST   | `/receivables/:id/deposits`                             | Lança os valores pagos, em um depósito ou um por pessoa |
 | DELETE | `/receivables/:id/deposits/:depositId`                  | Desfaz um depósito                                      |
+| GET    | `/piggy-banks`                                          | Lista os cofrinhos, inclusive arquivados                |
+| GET    | `/piggy-banks/summary`                                  | Totais guardados e investimentos sem cofrinho           |
+| GET    | `/piggy-banks/:id`                                      | Detalha um cofrinho, com o histórico                    |
+| POST   | `/piggy-banks`                                          | Cria um cofrinho                                        |
+| PUT    | `/piggy-banks/:id`                                      | Atualiza nome, meta e data final                        |
+| DELETE | `/piggy-banks/:id`                                      | Exclui um cofrinho sem saques                           |
+| POST   | `/piggy-banks/:id/archive`                              | Arquiva (ou `/unarchive`, para desarquivar)             |
+| POST   | `/piggy-banks/:id/deposits`                             | Deposita, criando um investimento                       |
+| POST   | `/piggy-banks/:id/withdrawals`                          | Saca, criando um depósito                               |
+| PUT    | `/transactions/:id/piggy-bank`                          | Move um investimento para um cofrinho                   |
 | GET    | `/ai-reports/quota`                                     | Quantos relatórios de IA restam e quando a cota volta   |
 | POST   | `/ai-reports`                                           | Gera o relatório de IA do mês                           |
 | POST   | `/webhooks/clerk`                                       | Recebe o evento `user.deleted` do Clerk                 |
 
 ## Categorias
 
-Cada pessoa tem a própria lista. As dez iniciais são criadas na primeira requisição autenticada, e depois todas podem mudar de nome. Só dá para excluir uma categoria sem lançamentos nem assinaturas.
+Cada pessoa tem a própria lista. As onze iniciais são criadas na primeira requisição autenticada, e depois todas podem mudar de nome. Só dá para excluir uma categoria sem lançamentos nem assinaturas.
 
-O campo `role` marca as que o sistema usa por conta própria. `DEFAULT` (Outros) já vem escolhida nos formulários e, se for excluída, eles abrem sem nenhuma. `REIMBURSEMENT` (Reembolso) só vale para depósitos e não pode ser excluída, porque as contas a receber a usam nos lançamentos.
+O campo `role` marca as que o sistema usa por conta própria. `DEFAULT` (Outros) já vem escolhida nos formulários e, se for excluída, eles abrem sem nenhuma. `REIMBURSEMENT` (Reembolso) só vale para depósitos e não pode ser excluída, porque as contas a receber a usam nos lançamentos. `PIGGY_BANK` (Cofrinho) entra nos depósitos e saques dos cofrinhos, não vale para despesas e também não pode ser excluída.
+
+## Cofrinhos
+
+Um cofrinho agrupa investimentos, com ou sem meta, e as regras ficam em `packages/shared/src/piggy-bank.ts`. Não há cópias: o campo `piggyBankId` da transação faz a ligação. Em um investimento, ele é um depósito no cofrinho, e em um depósito, um saque. Todos os totais saem dos lançamentos, então uma mudança feita em `/transactions` aparece no cofrinho, e vice-versa.
+
+O disponível é o total depositado menos os saques, e nenhuma mudança pode deixá-lo negativo. A meta conta só o que foi depositado, então um saque não reduz a porcentagem. O saque soma no saldo real e na receita do mês, sem reduzir o investido.
+
+Excluir um cofrinho deixa os investimentos dele sem nenhum. Depois do primeiro saque, ele só pode ser arquivado. Arquivado, não recebe depósitos nem saques, mas continua no total guardado. Investimentos não podem ter data futura.
 
 ## Relatório de IA
 

@@ -42,9 +42,14 @@ import {
   TRANSACTION_PAYMENT_METHOD_OPTIONS,
   TRANSACTION_TYPE_OPTIONS,
 } from "../_constants/transactions";
-import { useCategories, useDefaultCategoryId } from "./categories-provider";
+import {
+  useCategories,
+  useDefaultCategoryId,
+  usePiggyBankCategoryId,
+} from "./categories-provider";
 import { CategoryField } from "./category-field";
 import { MoneyInput } from "./money-input";
+import { PiggyBankField } from "./piggy-bank-field";
 import { useReceivableChoice } from "./use-receivable-choice";
 import { DatePicker } from "./ui/date-picker";
 import { upsertTransaction } from "../_actions/transactions";
@@ -78,6 +83,11 @@ const TransactionForm = ({
   const isDefaultSettled = useRef(savedIsSettled === undefined);
   const categories = useCategories();
   const defaultCategoryId = useDefaultCategoryId();
+  const piggyBankCategoryId = usePiggyBankCategoryId();
+  // O tipo, o nome e o cofrinho de um saque não mudam.
+  const isWithdrawal =
+    defaultValues?.type === TransactionType.DEPOSIT &&
+    defaultValues.piggyBankId !== null;
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
     defaultValues: {
@@ -88,6 +98,7 @@ const TransactionForm = ({
       paymentMethod: TransactionPaymentMethod.CASH,
       date: new Date(),
       ...defaultValues,
+      piggyBankId: isWithdrawal ? null : (defaultValues?.piggyBankId ?? null),
       isSettled: savedIsSettled ?? !isFuture(defaultValues?.date),
     },
   });
@@ -100,6 +111,21 @@ const TransactionForm = ({
     const category = categories.find(({ id }) => id === categoryId);
     if (category && !isCategoryAllowed(category, newType)) {
       form.setValue("categoryId", defaultCategoryId);
+    }
+    if (newType !== TransactionType.INVESTMENT) {
+      form.setValue("piggyBankId", null);
+    }
+  };
+
+  const handlePiggyBankChange = (piggyBankId: string | null) => {
+    form.setValue("piggyBankId", piggyBankId, { shouldDirty: true });
+    // Só troca a categoria se a pessoa ainda não escolheu uma.
+    if (
+      piggyBankId &&
+      piggyBankCategoryId &&
+      form.getValues("categoryId") === defaultCategoryId
+    ) {
+      form.setValue("categoryId", piggyBankCategoryId);
     }
   };
 
@@ -149,7 +175,11 @@ const TransactionForm = ({
             <FormItem>
               <FormLabel>Nome</FormLabel>
               <FormControl>
-                <Input placeholder="Digite o nome..." {...field} />
+                <Input
+                  placeholder="Digite o nome..."
+                  {...field}
+                  disabled={isWithdrawal}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -186,6 +216,7 @@ const TransactionForm = ({
                 <Select
                   onValueChange={handleTypeChange}
                   defaultValue={field.value}
+                  disabled={isWithdrawal}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -243,6 +274,11 @@ const TransactionForm = ({
               <FormLabel>Data</FormLabel>
               <DatePicker
                 value={field.value}
+                max={
+                  isWithdrawal || type === TransactionType.INVESTMENT
+                    ? new Date()
+                    : undefined
+                }
                 onChange={(date) => {
                   field.onChange(date);
                   if (isDefaultSettled.current) {
@@ -254,6 +290,13 @@ const TransactionForm = ({
             </FormItem>
           )}
         />
+        {type === TransactionType.INVESTMENT && (
+          <PiggyBankField
+            control={form.control}
+            currentId={defaultValues?.piggyBankId}
+            onChange={handlePiggyBankChange}
+          />
+        )}
         {type === TransactionType.EXPENSE && (
           <FormField
             control={form.control}

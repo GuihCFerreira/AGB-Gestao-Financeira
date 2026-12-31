@@ -23,14 +23,21 @@ export const TransactionPaymentMethod = {
 export type TransactionPaymentMethod =
   (typeof TransactionPaymentMethod)[keyof typeof TransactionPaymentMethod];
 
-/** Reembolso é dinheiro que volta, então só vale para depósitos. */
+/**
+ * Reembolso é dinheiro que volta, então só vale para depósitos. O dinheiro dos
+ * cofrinhos nunca é uma despesa.
+ */
 export const isCategoryAllowed = (
   { role }: { role: CategoryRole | null },
   type: TransactionType,
-) => role !== CategoryRole.REIMBURSEMENT || type === TransactionType.DEPOSIT;
+) => {
+  if (role === CategoryRole.REIMBURSEMENT) {
+    return type === TransactionType.DEPOSIT;
+  }
+  return role !== CategoryRole.PIGGY_BANK || type !== TransactionType.EXPENSE;
+};
 
-/** Validação do formulário no frontend, onde a data é um `Date`. */
-export const transactionFormSchema = z.object({
+const transactionFieldsSchema = z.object({
   name: z
     .string()
     .trim()
@@ -48,18 +55,48 @@ export const transactionFormSchema = z.object({
   date: z.date({ error: "A data é obrigatória." }),
   /** Se já foi paga. Não dá para desfazer. Só vale para despesas. */
   isSettled: z.boolean(),
+  /** Cofrinho em que o investimento é guardado, se houver. */
+  piggyBankId: z.cuid().nullable(),
 });
+
+type InvestmentRules = Pick<
+  z.infer<typeof transactionFieldsSchema>,
+  "type" | "date" | "piggyBankId"
+>;
+
+const isPastInvestment = ({ type, date }: InvestmentRules) =>
+  type !== TransactionType.INVESTMENT || toDateString(date) <= getToday();
+const FUTURE_INVESTMENT_ERROR = {
+  path: ["date"],
+  error: "Um investimento não pode ter data futura.",
+};
+
+const hasAllowedPiggyBank = ({ type, piggyBankId }: InvestmentRules) =>
+  type === TransactionType.INVESTMENT || piggyBankId === null;
+const PIGGY_BANK_ERROR = {
+  path: ["piggyBankId"],
+  error: "Só investimentos podem ir para um cofrinho.",
+};
+
+/** Validação do formulário no frontend, onde a data é um `Date`. */
+export const transactionFormSchema = transactionFieldsSchema
+  .refine(isPastInvestment, FUTURE_INVESTMENT_ERROR)
+  .refine(hasAllowedPiggyBank, PIGGY_BANK_ERROR);
 
 export type TransactionForm = z.infer<typeof transactionFormSchema>;
 
 /** Validação do corpo da requisição na API, onde a data chega como ISO 8601. */
-export const transactionBodySchema = transactionFormSchema.extend({
-  date: z.iso.datetime().transform((value) => new Date(value)),
-});
+export const transactionBodySchema = transactionFieldsSchema
+  .extend({
+    date: z.iso.datetime().transform((value) => new Date(value)),
+    piggyBankId: transactionFieldsSchema.shape.piggyBankId.default(null),
+  })
+  .refine(isPastInvestment, FUTURE_INVESTMENT_ERROR)
+  .refine(hasAllowedPiggyBank, PIGGY_BANK_ERROR);
 export type TransactionBody = z.infer<typeof transactionBodySchema>;
 
 /** Campos em comum das compras no cartão e das assinaturas. */
-export const expenseFieldsSchema = transactionFormSchema.pick({
+export const expenseFieldsSchema = transactionFieldsSchema.pick({
   name: true,
   amount: true,
   categoryId: true,
@@ -106,6 +143,11 @@ export interface Transaction {
   invoiceMonth: string | null;
   /** Conta a receber que gerou este depósito. Só muda pela tela A receber. */
   receivableId: string | null;
+  /**
+   * Cofrinho a que pertence. Em um investimento é um depósito nele, e em um
+   * depósito, um saque.
+   */
+  piggyBankId: string | null;
   createdAt: string;
   updatedAt: string;
 }

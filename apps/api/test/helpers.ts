@@ -79,6 +79,7 @@ const TEST_CATEGORIES = {
   FOOD: { name: "Alimentação", role: null },
   HEALTH: { name: "Saúde", role: null },
   HOUSING: { name: "Moradia", role: null },
+  PIGGY_BANK: { name: "Cofrinho", role: CategoryRole.PIGGY_BANK },
   OTHER: { name: "Outros", role: CategoryRole.DEFAULT },
   REIMBURSEMENT: { name: "Reembolso", role: CategoryRole.REIMBURSEMENT },
   SALARY: { name: "Salário", role: null },
@@ -106,6 +107,7 @@ export const resetDatabase = () =>
     db.creditCard.deleteMany(),
     db.aiReport.deleteMany(),
     db.category.deleteMany(),
+    db.piggyBank.deleteMany(),
     db.category.createMany({
       data: ["user_alice", "user_bob"].flatMap((userId) =>
         Object.entries(TEST_CATEGORIES).map(([key, category]) => ({

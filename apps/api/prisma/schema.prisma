@@ -37,6 +37,10 @@ model Transaction {
   purchase     Purchase?   @relation(fields: [purchaseId], references: [id])
   installment  Int?
 
+  // Cofrinho. Em um investimento é um depósito nele, e em um depósito, um saque.
+  piggyBankId String?
+  piggyBank   PiggyBank? @relation(fields: [piggyBankId], references: [id], onDelete: SetNull)
+
   // Conta a receber que divide esta despesa.
   receivable       Receivable?
   // Pessoas que devolveram o dinheiro neste depósito.
@@ -48,6 +52,7 @@ model Transaction {
   @@index([userId, date])
   @@index([creditCardId, invoiceMonth])
   @@index([categoryId])
+  @@index([piggyBankId])
 }
 
 // Cada pessoa tem as suas. As iniciais são criadas no primeiro acesso.
@@ -156,6 +161,22 @@ model ReceivablePerson {
   @@index([depositId])
 }
 
+// Agrupa investimentos. Os totais e a situação da meta são calculados a partir
+// dos lançamentos.
+model PiggyBank {
+  id           String        @id @default(cuid())
+  userId       String
+  name         String
+  targetAmount Decimal?      @db.Decimal(10, 2)
+  endDate      String? // AAAA-MM-DD
+  archivedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+
+  @@unique([userId, name])
+}
+
 model Subscription {
   id                 String        @id @default(cuid())
   userId             String
@@ -206,6 +227,7 @@ enum TransactionType {
 enum CategoryRole {
   DEFAULT // Já vem escolhida nos formulários
   REIMBURSEMENT // Só em depósitos
+  PIGGY_BANK // Depósitos e saques dos cofrinhos
 }
 
 enum TransactionPaymentMethod {

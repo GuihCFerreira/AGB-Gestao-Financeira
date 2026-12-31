@@ -40,3 +40,7 @@ export const useCategoryOptions = (type?: TransactionType) =>
 /** A que já vem escolhida. Vazia se a pessoa a excluiu. */
 export const useDefaultCategoryId = () =>
   useCategories().find(({ role }) => role === CategoryRole.DEFAULT)?.id ?? "";
+
+/** A dos depósitos e saques dos cofrinhos. */
+export const usePiggyBankCategoryId = () =>
+  useCategories().find(({ role }) => role === CategoryRole.PIGGY_BANK)?.id;

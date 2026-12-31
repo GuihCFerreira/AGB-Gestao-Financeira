@@ -3,6 +3,7 @@ import {
   type CategoryForm,
   CategoryRole,
   isCategoryAllowed,
+  isCategoryDeletable,
   type TransactionType,
 } from "@finance-ai/shared";
 import type { Prisma, PrismaClient } from "@prisma/client";
@@ -12,6 +13,7 @@ type Db = Prisma.TransactionClient;
 
 const INITIAL_CATEGORIES: { name: string; role?: CategoryRole }[] = [
   { name: "Alimentação" },
+  { name: "Cofrinho", role: CategoryRole.PIGGY_BANK },
   { name: "Educação" },
   { name: "Entretenimento" },
   { name: "Moradia" },
@@ -74,7 +76,9 @@ export const assertCategory = async (
   if (!isCategoryAllowed(category, type)) {
     throw new HttpError(
       409,
-      `A categoria ${category.name} só vale para depósitos.`,
+      category.role === CategoryRole.REIMBURSEMENT
+        ? `A categoria ${category.name} só vale para depósitos.`
+        : `A categoria ${category.name} não vale para despesas.`,
     );
   }
 };
@@ -131,10 +135,10 @@ export const renameCategory = (
 export const deleteCategory = (db: PrismaClient, userId: string, id: string) =>
   db.$transaction(async (tx) => {
     const { name, role, _count } = await getCategory(tx, userId, id);
-    if (role === CategoryRole.REIMBURSEMENT) {
+    if (!isCategoryDeletable({ role })) {
       throw new HttpError(
         409,
-        `A categoria ${name} é usada nas contas a receber e não pode ser excluída.`,
+        `A categoria ${name} é usada pelo sistema e não pode ser excluída.`,
       );
     }
     if (_count.transactions + _count.subscriptions > 0) {

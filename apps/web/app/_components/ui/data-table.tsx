@@ -6,21 +6,13 @@ import {
   getCoreRowModel,
   getSortedRowModel,
   type Row,
-  type SortDirection,
   type SortingState,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "./button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./select";
+import { SortControl, SortIcon } from "./sort-control";
 
 import {
   Table,
@@ -42,11 +34,6 @@ const compareRows = <TData,>(a: Row<TData>, b: Row<TData>, id: string) => {
 };
 
 const ARIA_SORT_VALUES = { asc: "ascending", desc: "descending" } as const;
-
-const SortIcon = ({ direction }: { direction: SortDirection | false }) => {
-  if (!direction) return <ArrowUpDownIcon className="opacity-50" />;
-  return direction === "asc" ? <ArrowUpIcon /> : <ArrowDownIcon />;
-};
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -84,38 +71,15 @@ export function DataTable<TData, TValue>({
   return (
     <div className="rounded-md border">
       {currentSort && data.length > 0 && (
-        <div className="flex gap-2 border-b p-4 lg:hidden">
-          <Select
-            value={currentSort.id}
-            onValueChange={(id) => setSorting([{ ...currentSort, id }])}
-          >
-            <SelectTrigger aria-label="Ordenar por">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sortableColumns.map(({ id, columnDef }) => (
-                <SelectItem key={id} value={id}>
-                  Ordenar por {String(columnDef.header).toLowerCase()}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="outline"
-            size="icon"
-            className="shrink-0"
-            aria-label={
-              currentSort.desc
-                ? "Ordem decrescente. Mudar para crescente"
-                : "Ordem crescente. Mudar para decrescente"
-            }
-            onClick={() =>
-              setSorting([{ ...currentSort, desc: !currentSort.desc }])
-            }
-          >
-            <SortIcon direction={currentSort.desc ? "desc" : "asc"} />
-          </Button>
-        </div>
+        <SortControl
+          className="border-b p-4 lg:hidden"
+          options={sortableColumns.map(({ id, columnDef }) => ({
+            id,
+            label: String(columnDef.header),
+          }))}
+          value={currentSort}
+          onChange={(sort) => setSorting([sort])}
+        />
       )}
       <ul className="divide-y lg:hidden">
         {table.getRowModel().rows.map((row) => (

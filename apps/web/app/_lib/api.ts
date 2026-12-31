@@ -12,7 +12,13 @@ import type {
   Dashboard,
   Invoice,
   InvoicePaymentForm,
+  MovePiggyBank,
   Period,
+  PiggyBank,
+  PiggyBankDetails,
+  PiggyBankEntryForm,
+  PiggyBankForm,
+  PiggyBankSummary,
   PurchaseForm,
   PurchaseScope,
   Receivable,
@@ -104,6 +110,8 @@ const withReceivableUpdate = (
     ? `${path}${path.includes("?") ? "&" : "?"}${new URLSearchParams({ receivableUpdate })}`
     : path;
 
+const getPiggyBankPath = (id: string) =>
+  `/piggy-banks/${encodeURIComponent(id)}`;
 const getReceivablePath = (id: string) =>
   `/receivables/${encodeURIComponent(id)}`;
 const getPersonPath = (id: string, personId: string) =>
@@ -237,6 +245,35 @@ export const api = {
     request<void>(
       "DELETE",
       `${getReceivablePath(id)}/deposits/${encodeURIComponent(depositId)}`,
+    ),
+  getPiggyBanks: () => request<PiggyBank[]>("GET", "/piggy-banks"),
+  getPiggyBankSummary: () =>
+    request<PiggyBankSummary>("GET", "/piggy-banks/summary"),
+  getPiggyBank: (id: string) =>
+    request<PiggyBankDetails>("GET", getPiggyBankPath(id)),
+  createPiggyBank: (body: PiggyBankForm) =>
+    request<{ id: string }>("POST", "/piggy-banks", body),
+  updatePiggyBank: (id: string, body: PiggyBankForm) =>
+    request<void>("PUT", getPiggyBankPath(id), body),
+  deletePiggyBank: (id: string) =>
+    request<void>("DELETE", getPiggyBankPath(id)),
+  archivePiggyBank: (id: string) =>
+    request<void>("POST", `${getPiggyBankPath(id)}/archive`),
+  unarchivePiggyBank: (id: string) =>
+    request<void>("POST", `${getPiggyBankPath(id)}/unarchive`),
+  depositInPiggyBank: (id: string, body: PiggyBankEntryForm) =>
+    request<{ id: string }>("POST", `${getPiggyBankPath(id)}/deposits`, body),
+  withdrawFromPiggyBank: (id: string, body: PiggyBankEntryForm) =>
+    request<{ id: string }>(
+      "POST",
+      `${getPiggyBankPath(id)}/withdrawals`,
+      body,
+    ),
+  moveInvestment: (transactionId: string, body: MovePiggyBank) =>
+    request<void>(
+      "PUT",
+      `/transactions/${encodeURIComponent(transactionId)}/piggy-bank`,
+      body,
     ),
   getAiReportQuota: () => request<AiReportQuota>("GET", "/ai-reports/quota"),
   createAiReport: (period: Period) =>

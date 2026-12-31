@@ -13,9 +13,11 @@ import { SelectSingleEventHandler } from "react-day-picker";
 interface DatePickerProps {
   value?: Date;
   onChange?: SelectSingleEventHandler;
+  /** Último dia que pode ser escolhido. */
+  max?: Date;
 }
 
-export const DatePicker = ({ value, onChange }: DatePickerProps) => {
+export const DatePicker = ({ value, onChange, max }: DatePickerProps) => {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const handleSelect: SelectSingleEventHandler = (...args) => {
@@ -52,6 +54,8 @@ export const DatePicker = ({ value, onChange }: DatePickerProps) => {
           onSelect={handleSelect}
           // Sem isso, clicar no dia já escolhido apagaria a data.
           required
+          disabled={max && { after: max }}
+          toMonth={max}
           initialFocus
           locale={ptBR}
         />

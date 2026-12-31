@@ -41,6 +41,7 @@ export const clerkWebhookRoutes: FastifyPluginAsync<AppContext> = async (
         db.subscription.deleteMany({ where }),
         db.creditCard.deleteMany({ where }),
         db.category.deleteMany({ where }),
+        db.piggyBank.deleteMany({ where }),
         db.aiReport.deleteMany({ where }),
       ]);
     }

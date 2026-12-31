@@ -50,6 +50,7 @@ describe("categorias iniciais", () => {
     await Promise.all(Array.from({ length: 5 }, () => getNames("user_new")));
     expect(await getNames("user_new")).toEqual([
       "Alimentação",
+      "Cofrinho",
       "Educação",
       "Entretenimento",
       "Moradia",
@@ -125,14 +126,17 @@ describe("exclusão", () => {
     expect((await remove(id)).statusCode).toBe(409);
   });
 
-  it("nunca a de reembolso, que o sistema usa", async () => {
-    const id = getCategoryId("REIMBURSEMENT");
-    expect((await remove(id)).statusCode).toBe(409);
-    const rename = await request("PUT", `/categories/${id}`, {
-      name: "Devoluções",
-    });
-    expect(rename.statusCode).toBe(204);
-  });
+  it.each(["REIMBURSEMENT", "PIGGY_BANK"] as const)(
+    "nunca a %s, que o sistema usa",
+    async (key) => {
+      const id = getCategoryId(key);
+      expect((await remove(id)).statusCode).toBe(409);
+      const rename = await request("PUT", `/categories/${id}`, {
+        name: "Devoluções",
+      });
+      expect(rename.statusCode).toBe(204);
+    },
+  );
 });
 
 it("não mostra, altera nem usa categorias de outra pessoa", async () => {

@@ -22,6 +22,7 @@ export const serializeTransaction = (
   isSettled: transaction.settledOn !== null,
   creditCardId: transaction.creditCardId,
   invoiceMonth: transaction.invoiceMonth,
+  piggyBankId: transaction.piggyBankId,
   receivableId: transaction.reimbursedPeople[0]?.receivableId ?? null,
   createdAt: transaction.createdAt.toISOString(),
   updatedAt: transaction.updatedAt.toISOString(),

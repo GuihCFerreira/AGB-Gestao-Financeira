@@ -6,8 +6,14 @@ export const CategoryRole = {
   DEFAULT: "DEFAULT",
   /** Só vale para depósitos e entra no lançamento das contas a receber. */
   REIMBURSEMENT: "REIMBURSEMENT",
+  /** Entra nos depósitos e saques dos cofrinhos. Não vale para despesas. */
+  PIGGY_BANK: "PIGGY_BANK",
 } as const;
 export type CategoryRole = (typeof CategoryRole)[keyof typeof CategoryRole];
+
+/** As que entram sozinhas em algum lançamento precisam sempre existir. */
+export const isCategoryDeletable = ({ role }: { role: CategoryRole | null }) =>
+  role !== CategoryRole.REIMBURSEMENT && role !== CategoryRole.PIGGY_BANK;
 
 export const categoryFormSchema = z.object({
   name: z

@@ -1,7 +1,7 @@
 import { deleteCategory } from "@/app/_actions/categories";
 import ConfirmButton from "@/app/_components/confirm-button";
 import { runAction } from "@/app/_utils/run-action";
-import { type Category, CategoryRole } from "@finance-ai/shared";
+import { type Category, isCategoryDeletable } from "@finance-ai/shared";
 import { TrashIcon } from "lucide-react";
 import UpsertCategoryButton from "./upsert-category-button";
 
@@ -10,9 +10,9 @@ interface CategoryActionsProps {
 }
 
 const CategoryActions = ({ category }: CategoryActionsProps) => {
-  const { id, name, role, transactionsCount, subscriptionsCount } = category;
+  const { id, name, transactionsCount, subscriptionsCount } = category;
   const canDelete =
-    role !== CategoryRole.REIMBURSEMENT &&
+    isCategoryDeletable(category) &&
     transactionsCount + subscriptionsCount === 0;
 
   return (

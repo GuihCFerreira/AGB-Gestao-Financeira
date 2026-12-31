@@ -9,6 +9,7 @@ import { ensureCategories } from "./modules/categories/service";
 import { clerkWebhookRoutes } from "./modules/clerk-webhook/routes";
 import { creditCardRoutes } from "./modules/credit-cards/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
+import { piggyBankRoutes } from "./modules/piggy-banks/routes";
 import { purchaseRoutes } from "./modules/purchases/routes";
 import { receivableRoutes } from "./modules/receivables/routes";
 import { subscriptionRoutes } from "./modules/subscriptions/routes";
@@ -47,6 +48,7 @@ export const buildApp = (context: AppContext) => {
     privateApp.register(purchaseRoutes, context);
     privateApp.register(subscriptionRoutes, context);
     privateApp.register(receivableRoutes, context);
+    privateApp.register(piggyBankRoutes, context);
     privateApp.register(dashboardRoutes, context);
     privateApp.register(aiReportRoutes, context);
   });

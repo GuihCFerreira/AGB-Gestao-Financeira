@@ -14,6 +14,7 @@ const revalidateTransactions = () => {
   revalidatePath("/transactions");
   revalidatePath("/subscriptions");
   revalidatePath("/receivables", "layout");
+  revalidatePath("/piggy-banks", "layout");
   revalidatePath("/");
 };
 

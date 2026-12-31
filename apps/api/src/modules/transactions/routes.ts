@@ -1,7 +1,10 @@
 import {
   getSettledOn,
+  getToday,
   receivableUpdateQuerySchema,
   ReceivableExpenseType,
+  toDateString,
+  type TransactionBody,
   transactionBodySchema,
   transactionIdSchema,
   TransactionType,
@@ -12,10 +15,12 @@ import { z } from "zod";
 import type { AppContext } from "../../app";
 import { HttpError } from "../../lib/errors";
 import { assertCategory } from "../categories/service";
+import { changePiggyBankTransaction } from "../piggy-banks/service";
 import {
   assertExpenseIsNotLinked,
   changeExpense,
 } from "../receivables/linked-expense";
+import { lockExpense } from "../receivables/records";
 import { serializeTransaction, transactionInclude } from "./serialize";
 
 const paramsSchema = z.object({ id: transactionIdSchema });
@@ -46,6 +51,20 @@ const getEditableTransaction = async (
   return transaction;
 };
 
+/** Um saque continua sempre ligado ao cofrinho, com o tipo e o nome dele. */
+const getWithdrawalData = (
+  data: Omit<TransactionBody, "isSettled">,
+  { name, piggyBankId }: { name: string; piggyBankId: string | null },
+) => {
+  if (data.type !== TransactionType.DEPOSIT) {
+    throw new HttpError(409, "O tipo de um saque de cofrinho não pode mudar.");
+  }
+  if (toDateString(data.date) > getToday()) {
+    throw new HttpError(409, "Um saque não pode ter data futura.");
+  }
+  return { ...data, name, piggyBankId };
+};
+
 export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
   app,
   { db },
@@ -62,14 +81,22 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
   app.post("/transactions", async (request, reply) => {
     const { isSettled, ...data } = transactionBodySchema.parse(request.body);
     await assertCategory(db, request.userId, data.categoryId, data.type);
-    const transaction = await db.transaction.create({
-      data: {
-        ...data,
-        settledOn: getSettledOn({ ...data, isSettled }),
-        userId: request.userId,
-      },
-      include: transactionInclude,
-    });
+    const transaction = await db.$transaction((tx) =>
+      changePiggyBankTransaction(
+        tx,
+        request.userId,
+        { from: null, to: data.piggyBankId },
+        () =>
+          tx.transaction.create({
+            data: {
+              ...data,
+              settledOn: getSettledOn({ ...data, isSettled }),
+              userId: request.userId,
+            },
+            include: transactionInclude,
+          }),
+      ),
+    );
     return reply.code(201).send(serializeTransaction(transaction));
   });
 
@@ -79,11 +106,15 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
     const { receivableUpdate } = receivableUpdateQuerySchema.parse(
       request.query,
     );
-    const { isSettled, ...data } = transactionBodySchema.parse(request.body);
+    const { isSettled, ...body } = transactionBodySchema.parse(request.body);
     await db.$transaction(async (tx) => {
-      const previous = await getEditableTransaction(tx, id, userId);
-      await assertCategory(tx, userId, data.categoryId, data.type);
       const link = { type: ReceivableExpenseType.TRANSACTION, id };
+      await lockExpense(tx, link);
+      const previous = await getEditableTransaction(tx, id, userId);
+      const isWithdrawal =
+        previous.type === TransactionType.DEPOSIT && previous.piggyBankId;
+      const data = isWithdrawal ? getWithdrawalData(body, previous) : body;
+      await assertCategory(tx, userId, data.categoryId, data.type);
       if (data.type !== TransactionType.EXPENSE) {
         await assertExpenseIsNotLinked(tx, link);
       }
@@ -92,13 +123,22 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
       const previousSettledOn =
         previous.type === TransactionType.EXPENSE ? previous.settledOn : null;
       await changeExpense(tx, userId, link, receivableUpdate, () =>
-        tx.transaction.update({
-          where: { id },
-          data: {
-            ...data,
-            settledOn: getSettledOn({ ...data, isSettled }, previousSettledOn),
-          },
-        }),
+        changePiggyBankTransaction(
+          tx,
+          userId,
+          { from: previous.piggyBankId, to: data.piggyBankId },
+          () =>
+            tx.transaction.update({
+              where: { id },
+              data: {
+                ...data,
+                settledOn: getSettledOn(
+                  { ...data, isSettled },
+                  previousSettledOn,
+                ),
+              },
+            }),
+        ),
       );
     });
     return reply.code(204).send();
@@ -122,10 +162,17 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
   app.delete("/transactions/:id", async (request, reply) => {
     const { id } = paramsSchema.parse(request.params);
     await db.$transaction(async (tx) => {
-      await getEditableTransaction(tx, id, request.userId);
       const link = { type: ReceivableExpenseType.TRANSACTION, id };
+      const { userId } = request;
+      await lockExpense(tx, link);
+      const { piggyBankId } = await getEditableTransaction(tx, id, userId);
       await assertExpenseIsNotLinked(tx, link);
-      await tx.transaction.delete({ where: { id } });
+      await changePiggyBankTransaction(
+        tx,
+        userId,
+        { from: piggyBankId, to: null },
+        () => tx.transaction.delete({ where: { id } }),
+      );
     });
     return reply.code(204).send();
   });

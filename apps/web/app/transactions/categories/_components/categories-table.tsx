@@ -7,11 +7,16 @@ import { type Category, CategoryRole } from "@finance-ai/shared";
 import type { ColumnDef } from "@tanstack/react-table";
 import CategoryActions from "./category-actions";
 
-const REIMBURSEMENT_HINT =
-  "Só para depósitos. As contas a receber usam, então não pode ser excluída.";
-
-const isReimbursement = ({ role }: Category) =>
-  role === CategoryRole.REIMBURSEMENT;
+/** Por que algumas nunca podem ser excluídas. */
+const getHint = ({ role }: Category) => {
+  if (role === CategoryRole.REIMBURSEMENT) {
+    return "Só para depósitos. As contas a receber usam, então não pode ser excluída.";
+  }
+  if (role === CategoryRole.PIGGY_BANK) {
+    return "Não vale para despesas. Os cofrinhos usam, então não pode ser excluída.";
+  }
+  return null;
+};
 
 const columns: ColumnDef<Category>[] = [
   {
@@ -20,8 +25,8 @@ const columns: ColumnDef<Category>[] = [
     cell: ({ row: { original: category } }) => (
       <>
         {category.name}
-        {isReimbursement(category) && (
-          <p className="text-muted-foreground text-sm">{REIMBURSEMENT_HINT}</p>
+        {getHint(category) && (
+          <p className="text-muted-foreground text-sm">{getHint(category)}</p>
         )}
       </>
     ),
@@ -48,7 +53,7 @@ const CategoriesTable = () => (
         details={[
           `Lançamentos: ${category.transactionsCount}`,
           `Assinaturas: ${category.subscriptionsCount}`,
-          isReimbursement(category) && REIMBURSEMENT_HINT,
+          getHint(category),
         ]}
         actions={<CategoryActions category={category} />}
       />
