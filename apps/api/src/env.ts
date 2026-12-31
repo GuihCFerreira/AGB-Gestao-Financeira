@@ -20,7 +20,7 @@ const envSchema = z.object({
     .default("http://localhost:3001")
     .transform((value) => value.split(",").map((origin) => origin.trim()))
     .pipe(z.array(z.url()).min(1)),
-  OPENAI_API_KEY: optionalString,
+  OPENROUTER_API_KEY: optionalString,
 });
 
 export type Env = z.output<typeof envSchema>;

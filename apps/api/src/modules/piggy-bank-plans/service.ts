@@ -16,6 +16,7 @@ import type {
   PrismaClient,
 } from "@prisma/client";
 import type { AppContext } from "../../app";
+import type { AssistantError } from "../../lib/assistant";
 import { HttpError } from "../../lib/errors";
 import {
   assertIsActive,
@@ -94,7 +95,7 @@ interface GeneratePlansParams extends AppContext {
   userId: string;
   piggyBankId: string;
   form: PiggyBankPlanForm;
-  onError: (error: unknown) => void;
+  onError: (error: AssistantError) => void;
 }
 
 /**
@@ -124,14 +125,14 @@ export const generatePlans = async ({
     throw new HttpError(409, "O valor é baixo demais para esse prazo.");
   }
 
-  const reservation = env.OPENAI_API_KEY
+  const reservation = env.OPENROUTER_API_KEY
     ? await reserveGeneration(db, userId)
     : null;
   let askedPlans = new Map<string, AskedPlan>();
   try {
-    if (env.OPENAI_API_KEY && reservation) {
+    if (env.OPENROUTER_API_KEY && reservation) {
       askedPlans = await askPlans({
-        apiKey: env.OPENAI_API_KEY,
+        apiKey: env.OPENROUTER_API_KEY,
         goal,
         models,
         onError,

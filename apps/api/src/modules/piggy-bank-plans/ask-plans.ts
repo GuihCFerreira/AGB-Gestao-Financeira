@@ -5,7 +5,7 @@ import {
   type PlanGoal,
 } from "@finance-ai/shared";
 import { z } from "zod";
-import { askAssistant } from "../../lib/openai";
+import { askAssistant, AssistantError } from "../../lib/assistant";
 
 /** Nomes dos modelos na conversa com a IA. */
 const MODEL_NAMES = {
@@ -15,7 +15,7 @@ const MODEL_NAMES = {
 } as const satisfies Record<PiggyBankPlanModel, string>;
 
 /** Uma geração tem no máximo duas chamadas, e a pessoa espera por elas. */
-const REQUEST_OPTIONS = { timeout: 45_000, maxRetries: 0 };
+const TIMEOUT = 45_000;
 const ATTEMPTS = 2;
 
 const textSchema = z
@@ -109,7 +109,7 @@ interface AskPlansParams {
   apiKey: string;
   goal: PlanGoal;
   models: PiggyBankPlanModel[];
-  onError: (error: unknown) => void;
+  onError: (error: AssistantError) => void;
 }
 
 /**
@@ -131,10 +131,12 @@ export const askPlans = async ({
     let content: string;
     try {
       content = await askAssistant(apiKey, messages, {
+        model: "anthropic/claude-haiku-5.5",
         responseFormat: RESPONSE_FORMAT,
-        requestOptions: REQUEST_OPTIONS,
+        timeout: TIMEOUT,
       });
     } catch (error) {
+      if (!(error instanceof AssistantError)) throw error;
       onError(error);
       break;
     }

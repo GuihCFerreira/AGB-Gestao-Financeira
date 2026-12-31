@@ -55,7 +55,7 @@ As duas aplicações conferem as variáveis ao iniciar e não sobem se faltar al
 | `CLERK_JWT_KEY`                | Não         | Chave pública (PEM) do Clerk. Com ela, a API valida tokens sem acessar a rede                  |
 | `CLERK_WEBHOOK_SIGNING_SECRET` | Não         | Segredo do webhook, necessário para apagar os dados de quem exclui a conta                     |
 | `WEB_ORIGINS`                  | Não         | Origens do frontend aceitas nos tokens, separadas por vírgula. Padrão: `http://localhost:3001` |
-| `OPENAI_API_KEY`               | Não         | Chave da OpenAI. Sem ela, o relatório de IA devolve um exemplo com valores fictícios           |
+| `OPENROUTER_API_KEY`           | Não         | Chave do OpenRouter, usada só na API. Sem ela, o relatório de IA é um exemplo fictício         |
 | `HOST`                         | Não         | Padrão: `localhost`. Use `0.0.0.0` em contêineres                                              |
 | `PORT`                         | Não         | Padrão: `3333`                                                                                 |
 
@@ -146,7 +146,7 @@ Excluir um cofrinho deixa os investimentos dele sem nenhum. Depois do primeiro s
 
 Um cofrinho com meta pode ter um plano, que divide entre os meses o que falta depositar. Cada geração traz até três modelos (igual, crescente gradual e crescente com patamar), e um só fica ativo, em `activePlanId`. Os outros ficam para consulta. Um plano não é editado: com um ativo, a meta e a data final ficam travadas até ele ser excluído.
 
-As regras de cada modelo ficam em `packages/shared/src/piggy-bank-plan.ts`, com os valores em centavos inteiros. Tudo o que a IA responde passa por `getPlanProblem`. Se algo estiver errado, ela tem uma chance de corrigir, e o que ainda faltar é calculado por `calculatePlan`, sem os textos. O mesmo vale sem a `OPENAI_API_KEY`, com a IA fora do ar ou com a cota esgotada. São três gerações com IA por semana para cada pessoa, contadas em `AiPlanGeneration`, e uma que não aproveitou nada da IA não conta. Para a IA vão só o valor, os meses, o teto e os modelos.
+As regras de cada modelo ficam em `packages/shared/src/piggy-bank-plan.ts`, com os valores em centavos inteiros. Tudo o que a IA responde passa por `getPlanProblem`. Se algo estiver errado, ela tem uma chance de corrigir, e o que ainda faltar é calculado por `calculatePlan`, sem os textos. O mesmo vale sem a `OPENROUTER_API_KEY`, com a IA fora do ar ou com a cota esgotada. São três gerações com IA por semana para cada pessoa, contadas em `AiPlanGeneration`, e uma que não aproveitou nada da IA não conta. Para a IA vão só o valor, os meses, o teto e os modelos.
 
 Com o plano ativo, cada depósito gera um `PiggyBankPlanEntry`: a confirmação de um mês ou, se foi feito fora do plano, um extra. Extras, faltas e os novos valores dos meses não ficam salvos. `getPlanProgress`, em `packages/shared/src/piggy-bank-progress.ts`, refaz tudo a partir desses movimentos, na ordem em que foram registrados, e por isso editar ou excluir um depósito basta para recalcular o plano. Enquanto a meta não é alcançada, esta conta sempre fecha:
 
@@ -154,9 +154,20 @@ Com o plano ativo, cada depósito gera um `PiggyBankPlanEntry`: a confirmação 
 guardado + meses pendentes + valor em aberto − extras disponíveis = meta
 ```
 
+## Inteligência artificial
+
+As chamadas passam pelo [OpenRouter](https://openrouter.ai), com o pacote `openai`, em `apps/api/src/lib/assistant.ts`. O modelo e o esforço de raciocínio são escolhidos por chamada:
+
+| Uso                | Modelo                       | Esforço |
+| ------------------ | ---------------------------- | ------- |
+| Relatório de IA    | `openai/gpt-6-luna` (padrão) | `low`   |
+| Planos do cofrinho | `anthropic/claude-haiku-5.5` | `low`   |
+
+Uma resposta vazia também conta como falha. O log recebe só o status e o modelo, porque o erro original pode repetir as transações enviadas.
+
 ## Relatório de IA
 
-Cada pessoa pode gerar um relatório por dia e, se não gostar, pedir até mais dois. O primeiro abre um ciclo de 24h, gravado em `cycleStartedAt`, e a cota volta inteira quando ele acaba, sem depender da hora dos outros. Se a geração falhar, o uso é devolvido. Com a cota esgotada, a tela mostra o último relatório gerado, que fica salvo com o mês analisado. O limite fica em `packages/shared/src/ai-report.ts`.
+Cada pessoa pode gerar um relatório por dia e, se não gostar, pedir até mais dois. O primeiro abre um ciclo de 24h, gravado em `cycleStartedAt`, e a cota volta inteira quando ele acaba, sem depender da hora dos outros. Se a geração falhar ou passar de 60 segundos, a tela avisa e o uso é devolvido. Com a cota esgotada, a tela mostra o último relatório gerado, que fica salvo com o mês analisado. O limite fica em `packages/shared/src/ai-report.ts`.
 
 ## Saldos
 

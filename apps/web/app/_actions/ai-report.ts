@@ -12,9 +12,9 @@ export const generateAiReport = async (
     revalidatePath("/");
     return report;
   } catch (error) {
-    // Em produção o Next esconde a mensagem de erros lançados, então o aviso
-    // de limite precisa voltar como valor.
-    if (error instanceof ApiError && error.status === 429) {
+    // Em produção o Next esconde a mensagem de erros lançados, então os
+    // avisos de limite (429) e de falha da IA (502) precisam voltar como valor.
+    if (error instanceof ApiError && [429, 502].includes(error.status)) {
       revalidatePath("/");
       return { error: error.message };
     }

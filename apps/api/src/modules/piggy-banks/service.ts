@@ -58,7 +58,7 @@ export const getPiggyBankDetails = async (
     ...piggyBank,
     transactions: transactions.map(serializeTransaction),
     plans: await getPlans(db, piggyBank),
-    planQuota: env.OPENAI_API_KEY ? await getPlanQuota(db, userId) : null,
+    planQuota: env.OPENROUTER_API_KEY ? await getPlanQuota(db, userId) : null,
   };
 };
 

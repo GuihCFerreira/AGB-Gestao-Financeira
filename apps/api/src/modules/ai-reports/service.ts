@@ -6,7 +6,7 @@ import {
 } from "@finance-ai/shared";
 import type { Transaction } from "@prisma/client";
 import type { AppContext } from "../../app";
-import { askAssistant } from "../../lib/openai";
+import { askAssistant } from "../../lib/assistant";
 import { SAMPLE_REPORT } from "./sample-report";
 
 interface CreateReportParams extends AppContext {
@@ -28,7 +28,7 @@ export const createReport = async ({
   userId,
   period,
 }: CreateReportParams) => {
-  if (!env.OPENAI_API_KEY) return SAMPLE_REPORT;
+  if (!env.OPENROUTER_API_KEY) return SAMPLE_REPORT;
 
   const transactions = await db.transaction.findMany({
     where: {
@@ -48,7 +48,7 @@ export const createReport = async ({
     )
     .join(";");
 
-  return askAssistant(env.OPENAI_API_KEY, [
+  return askAssistant(env.OPENROUTER_API_KEY, [
     {
       role: "user",
       content: `Gere um relatório com insights sobre as minhas finanças, com dicas e orientações de como melhorar minha vida financeira. As transações estão divididas por ponto e vírgula. A estrutura de cada uma é {DATA}-{TIPO}-{VALOR}-{CATEGORIA}-{SITUAÇÃO}. As pendentes ainda não foram pagas ou recebidas, e as da fatura são compras do cartão de crédito que vence no mês. São elas:\n${transactionList}`,

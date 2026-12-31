@@ -18,7 +18,7 @@ import {
 import { asUser, createTestApp, db, resetDatabase } from "./helpers";
 
 const app = createTestApp();
-const aiApp = createTestApp({ OPENAI_API_KEY: "sk-teste" });
+const aiApp = createTestApp({ OPENROUTER_API_KEY: "sk-teste" });
 const [startMonth, nextMonth] = getPlanStartMonths();
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
@@ -332,7 +332,7 @@ describe("com a IA", () => {
         pontoDeAtencao: "Exige disciplina",
       })),
     });
-  /** Simula a OpenAI. Um número é o status de uma falha. */
+  /** Simula o OpenRouter. Um número é o status de uma falha. */
   const mockAi = (...answers: (Answer[] | string | number)[]) => {
     const requests: string[] = [];
     vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
@@ -376,7 +376,10 @@ describe("com a IA", () => {
     expect(body).toContain("Teto mensal: R$ 2000,00 (200000 centavos)");
     expect(body).not.toContain("Viagem");
     expect(JSON.parse(body!)).toMatchObject({
+      model: "anthropic/claude-haiku-5.5",
+      reasoning: { effort: "low" },
       response_format: { type: "json_schema", json_schema: { strict: true } },
+      provider: { require_parameters: true },
     });
   });
 
@@ -414,7 +417,7 @@ describe("com a IA", () => {
     ["com a chave recusada", [401]],
     ["com resposta que não é JSON", ["Claro! Aqui estão", "{"]],
     ["com o formato errado", ['{"planos":[{"modelo":"igual"}]}', "{}"]],
-    ["com resposta vazia", ["", ""]],
+    ["com resposta vazia", [""]],
     ["só com planos errados", [[WRONG_GRADUAL], [WRONG_GRADUAL]]],
   ])("%s, calcula tudo por código e devolve o uso", async (_name, answers) => {
     const id = await createPiggyBank();
@@ -424,6 +427,19 @@ describe("com a IA", () => {
     expect(options).toHaveLength(3);
     expect(options.every(([, , usedAi]) => !usedAi)).toBe(true);
     expect(await getQuota(id)).toEqual({ remaining: 3, renewsAt: null });
+  });
+
+  it("registra a falha sem a chave e sem o pedido", async () => {
+    const id = await createPiggyBank();
+    const logError = vi.spyOn(aiApp.log, "error");
+    mockAi(402);
+    await generate(id, FORM, aiApp);
+    expect(logError.mock.calls).toEqual([
+      [
+        { model: "anthropic/claude-haiku-5.5", status: 402 },
+        "A chamada à IA falhou",
+      ],
+    ]);
   });
 
   it("não chama a IA quando o teto não alcança a meta", async () => {

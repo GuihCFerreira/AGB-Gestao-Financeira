@@ -1,5 +1,5 @@
-/** Devolvido quando não há OPENAI_API_KEY. Os valores são fictícios. */
-export const SAMPLE_REPORT = `> **Relatório de exemplo.** Os valores abaixo são fictícios. Configure a OPENAI_API_KEY na API para analisar as suas transações.
+/** Devolvido quando não há OPENROUTER_API_KEY. Os valores são fictícios. */
+export const SAMPLE_REPORT = `> **Relatório de exemplo.** Os valores abaixo são fictícios. Configure a OPENROUTER_API_KEY na API para analisar as suas transações.
 
 ### Relatório de Finanças Pessoais
 

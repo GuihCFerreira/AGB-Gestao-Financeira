@@ -7,6 +7,7 @@ import {
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import type { AppContext } from "../../app";
+import { logAssistantError } from "../../lib/assistant";
 import { confirmMonth, undoEmptyMonth } from "./entries";
 import { choosePlan, deleteActivePlan, generatePlans } from "./service";
 
@@ -28,7 +29,7 @@ export const piggyBankPlanRoutes: FastifyPluginAsync<AppContext> = async (
         userId,
         piggyBankId: paramsSchema.parse(params).id,
         form: piggyBankPlanFormSchema.parse(body),
-        onError: (error) => log.error(error),
+        onError: (error) => logAssistantError(log, error),
       });
       return reply.code(204).send();
     },
