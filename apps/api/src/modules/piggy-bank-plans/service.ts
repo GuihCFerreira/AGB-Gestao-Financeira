@@ -15,8 +15,8 @@ import type {
   Prisma,
   PrismaClient,
 } from "@prisma/client";
+import type { FastifyBaseLogger } from "fastify";
 import type { AppContext } from "../../app";
-import type { AssistantError } from "../../lib/assistant";
 import { HttpError } from "../../lib/errors";
 import {
   assertIsActive,
@@ -95,7 +95,7 @@ interface GeneratePlansParams extends AppContext {
   userId: string;
   piggyBankId: string;
   form: PiggyBankPlanForm;
-  onError: (error: AssistantError) => void;
+  log: FastifyBaseLogger;
 }
 
 /**
@@ -108,7 +108,7 @@ export const generatePlans = async ({
   userId,
   piggyBankId,
   form,
-  onError,
+  log,
 }: GeneratePlansParams) => {
   const total = getTotalToPlan(await getPiggyBank(db, userId, piggyBankId));
   const goal = toPlanGoal(total, form);
@@ -135,7 +135,7 @@ export const generatePlans = async ({
         apiKey: env.OPENROUTER_API_KEY,
         goal,
         models,
-        onError,
+        log,
       });
     }
     await db.$transaction(async (tx) => {

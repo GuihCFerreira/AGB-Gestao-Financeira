@@ -1,3 +1,5 @@
+import { formatShortDateTime } from "./date";
+
 /** Novas tentativas, se a pessoa não gostar do primeiro relatório. */
 export const AI_REPORT_RETRIES = 2;
 export const AI_REPORTS_PER_CYCLE = 1 + AI_REPORT_RETRIES;
@@ -16,6 +18,11 @@ export interface AiReportQuota {
   remaining: number;
   /** Quando a cota volta inteira, ou `null` se nenhum foi usado no ciclo. */
   renewsAt: string | null;
+  /** Até quando esperar depois de uma falha da IA, ou `null`. */
+  retryAt: string | null;
   /** O último gerado, para consulta. Só vem quando a cota acabou. */
   lastReport: AiReport | null;
 }
+
+export const getReportWaitMessage = (retryAt: Date | string) =>
+  `Não foi possível gerar o relatório. Tente novamente a partir de ${formatShortDateTime(retryAt)}.`;

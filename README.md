@@ -146,7 +146,7 @@ Excluir um cofrinho deixa os investimentos dele sem nenhum. Depois do primeiro s
 
 Um cofrinho com meta pode ter um plano, que divide entre os meses o que falta depositar. Cada geração traz até três modelos (igual, crescente gradual e crescente com patamar), e um só fica ativo, em `activePlanId`. Os outros ficam para consulta. Um plano não é editado: com um ativo, a meta e a data final ficam travadas até ele ser excluído.
 
-As regras de cada modelo ficam em `packages/shared/src/piggy-bank-plan.ts`, com os valores em centavos inteiros. Tudo o que a IA responde passa por `getPlanProblem`. Se um plano estiver errado, ela tem uma chance de corrigir, e o que ainda faltar é calculado por `calculatePlan`, sem os textos. O cálculo entra direto, sem a correção, se não houver `OPENROUTER_API_KEY`, se a cota acabar ou se a IA falhar, demorar demais ou não responder no formato JSON. São três gerações com IA por semana para cada pessoa, contadas em `AiPlanGeneration`, e uma que não aproveitou nada da IA não conta. Para a IA vão só o valor, os meses, o teto e os modelos.
+As regras de cada modelo ficam em `packages/shared/src/piggy-bank-plan.ts`, com os valores em centavos inteiros. Tudo o que a IA responde passa por `getPlanProblem`. Os planos certos ficam, e só os que faltam são pedidos ao modelo reserva. O que ainda faltar é calculado por `calculatePlan`, sem os textos. O cálculo entra direto, sem chamar a IA, se não houver `OPENROUTER_API_KEY` ou se a cota acabar. São três gerações com IA por semana para cada pessoa, contadas em `AiPlanGeneration`, e uma que não aproveitou nada da IA não conta. Para a IA vão só o valor, os meses, o teto e os modelos.
 
 Com o plano ativo, cada depósito gera um `PiggyBankPlanEntry`: a confirmação de um mês ou, se foi feito fora do plano, um extra. Extras, faltas e os novos valores dos meses não ficam salvos. `getPlanProgress`, em `packages/shared/src/piggy-bank-progress.ts`, refaz tudo a partir desses movimentos, na ordem em que foram registrados, e por isso editar ou excluir um depósito basta para recalcular o plano. Enquanto a meta não é alcançada, esta conta sempre fecha:
 
@@ -156,18 +156,22 @@ guardado + meses pendentes + valor em aberto − extras disponíveis = meta
 
 ## Inteligência artificial
 
-As chamadas passam pelo [OpenRouter](https://openrouter.ai), com o pacote `openai`, em `apps/api/src/lib/assistant.ts`. O modelo e o esforço de raciocínio são escolhidos por chamada:
+As chamadas passam pelo [OpenRouter](https://openrouter.ai), com o pacote `openai`, em `apps/api/src/lib/assistant.ts`. Cada uso tem um modelo principal e um reserva, os dois com esforço de raciocínio `low`:
 
-| Uso                | Modelo                       | Esforço |
-| ------------------ | ---------------------------- | ------- |
-| Relatório de IA    | `openai/gpt-6-luna` (padrão) | `low`   |
-| Planos do cofrinho | `anthropic/claude-haiku-5.5` | `low`   |
+| Uso                | Principal                    | Reserva                      | Se os dois falharem                  |
+| ------------------ | ---------------------------- | ---------------------------- | ------------------------------------ |
+| Relatório de IA    | `openai/gpt-6-luna`          | `anthropic/claude-haiku-5.5` | Aviso com a hora para tentar de novo |
+| Planos do cofrinho | `anthropic/claude-haiku-5.5` | `openai/gpt-6-luna`          | Cálculo por código                   |
 
-Uma resposta vazia também conta como falha. O log recebe só o status e o modelo, porque o erro original pode repetir as transações enviadas.
+`askWithFallback` faz a troca, com no máximo uma chamada de até 45 segundos para cada modelo. Contam como falha um erro, o tempo esgotado e uma resposta vazia, e nos planos também um JSON inválido ou um plano reprovado. Com a chave recusada (erro 401), o reserva não é chamado e o relatório pede para conferir a configuração.
+
+O log recebe só o modelo, o status, o motivo e o reserva acionado (`fallback`), porque o erro original pode repetir as transações enviadas.
 
 ## Relatório de IA
 
-Cada pessoa pode gerar um relatório por dia e, se não gostar, pedir até mais dois. O primeiro abre um ciclo de 24h, gravado em `cycleStartedAt`, e a cota volta inteira quando ele acaba, sem depender da hora dos outros. Se a geração falhar ou passar de 60 segundos, a tela avisa e o uso é devolvido. Com a cota esgotada, a tela mostra o último relatório gerado, que fica salvo com o mês analisado. O limite fica em `packages/shared/src/ai-report.ts`.
+Cada pessoa pode gerar um relatório por dia e, se não gostar, pedir até mais dois. O primeiro abre um ciclo de 24h, gravado em `cycleStartedAt`, e a cota volta inteira quando ele acaba, sem depender da hora dos outros. Se a geração falhar, o uso é devolvido. Com a cota esgotada, a tela mostra o último relatório gerado, que fica salvo com o mês analisado. O limite fica em `packages/shared/src/ai-report.ts`.
+
+Quando os dois modelos falham, a pessoa precisa esperar para tentar de novo: 1 hora depois da primeira falha, 6 horas na segunda e 24 horas na terceira, sempre contadas da primeira. Um prazo que já passou é pulado, e depois da tabela a espera é de 24 horas a partir da última falha. Ela fica em `AiReportFailure`, uma linha por pessoa, que é apagada quando um relatório é gerado.
 
 ## Saldos
 

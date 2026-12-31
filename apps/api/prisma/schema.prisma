@@ -284,6 +284,15 @@ model AiReport {
   @@index([userId, cycleStartedAt])
 }
 
+// Falhas seguidas da IA no relatório. Um relatório gerado apaga a linha.
+model AiReportFailure {
+  userId        String   @id
+  firstFailedAt DateTime
+  count         Int
+  // Quando a pessoa pode tentar de novo.
+  retryAt       DateTime
+}
+
 enum ReceivableSplit {
   EQUAL
   MANUAL

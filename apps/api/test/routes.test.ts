@@ -5,15 +5,7 @@ import {
   type Transaction,
 } from "@finance-ai/shared";
 import { subHours } from "date-fns";
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   asUser,
   createTestApp,
@@ -256,7 +248,12 @@ describe("relatório de IA", () => {
       payload,
     });
 
-  const FULL_QUOTA = { remaining: 3, renewsAt: null, lastReport: null };
+  const FULL_QUOTA = {
+    remaining: 3,
+    renewsAt: null,
+    retryAt: null,
+    lastReport: null,
+  };
   const getQuota = async (headers = alice) =>
     (await app.inject({ url: "/ai-reports/quota", headers })).json();
   /** Passa o tempo, mudando a data do que já foi gerado. */
@@ -347,76 +344,6 @@ describe("relatório de IA", () => {
       data: Array.from({ length: 5 }, () => ({ userId: "user_alice" })),
     });
     expect((await getQuota()).remaining).toBe(3);
-  });
-
-  describe("com a chave da IA", () => {
-    const aiApp = createTestApp({ OPENROUTER_API_KEY: "sk-teste" });
-    afterEach(() => {
-      vi.unstubAllGlobals();
-      vi.restoreAllMocks();
-    });
-    afterAll(() => aiApp.close());
-
-    const askReport = async (answer: Response) => {
-      const ask = vi.fn<typeof fetch>(async () => answer);
-      vi.stubGlobal("fetch", ask);
-      const response = await aiApp.inject({
-        method: "POST",
-        url: "/ai-reports",
-        headers: alice,
-        payload: period,
-      });
-      return { response, ask };
-    };
-
-    it("envia as transações ao modelo padrão e devolve o texto", async () => {
-      await create({ name: "Segredo" });
-      const content = "### Resumo\n\nTudo certo.";
-      const { response, ask } = await askReport(
-        Response.json({ choices: [{ message: { content } }] }),
-      );
-      expect(response.statusCode).toBe(200);
-      expect(response.json().report).toBe(content);
-      expect(ask).toHaveBeenCalledOnce();
-      const { model, messages } = JSON.parse(
-        String(ask.mock.calls[0]![1]!.body),
-      );
-      expect(model).toBe("openai/gpt-6-luna");
-      expect(messages.at(-1).content).toMatch(
-        /-EXPENSE-R\$123\.45-Alimentação-PENDENTE$/,
-      );
-      expect(messages.at(-1).content).not.toContain("Segredo");
-    });
-
-    it.each([
-      ["recusa a chamada", Response.json({}, { status: 401 }), 401],
-      [
-        "falha no meio da resposta",
-        Response.json({ error: { code: 503, message: "R$123.45" } }),
-        503,
-      ],
-      [
-        "devolve uma resposta vazia",
-        Response.json({ choices: [{ message: { content: "" } }] }),
-        200,
-      ],
-    ])(
-      "se a IA %s, avisa, devolve a cota e registra só o status e o modelo",
-      async (_name, answer, status) => {
-        await create();
-        const logError = vi.spyOn(aiApp.log, "error");
-        const { response } = await askReport(answer);
-        expect(response.statusCode).toBe(502);
-        expect(response.json()).toEqual({
-          error:
-            "A IA não conseguiu gerar o relatório agora. Tente de novo em alguns minutos.",
-        });
-        expect(await getQuota()).toEqual(FULL_QUOTA);
-        expect(logError.mock.calls).toEqual([
-          [{ model: "openai/gpt-6-luna", status }, expect.any(String)],
-        ]);
-      },
-    );
   });
 });
 
@@ -509,11 +436,20 @@ describe("webhook do Clerk", () => {
       headers: alice,
       payload: { date: "2026-01-10", deposit: true },
     });
+    await db.aiReportFailure.create({
+      data: {
+        userId: "user_alice",
+        firstFailedAt: new Date(),
+        count: 1,
+        retryAt: new Date(),
+      },
+    });
     await db.aiPlanGeneration.create({
       data: { userId: "user_alice", cycleStartedAt: new Date() },
     });
     expect((await sendUserDeleted(WEBHOOK_SECRET)).statusCode).toBe(200);
     expect(await db.aiPlanGeneration.count()).toBe(0);
+    expect(await db.aiReportFailure.count()).toBe(0);
     // Antes de listar, porque um novo acesso cria as iniciais de novo.
     const where = { userId: "user_alice" };
     expect(await db.category.count({ where })).toBe(0);

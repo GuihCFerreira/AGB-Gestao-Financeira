@@ -385,27 +385,54 @@ describe("com a IA", () => {
     });
   });
 
-  it("pede uma correção só do que veio errado, dizendo o erro", async () => {
+  const HAIKU = "anthropic/claude-haiku-5.5";
+  const LUNA = "openai/gpt-6-luna";
+  const getModels = (requests: string[]) =>
+    requests.map((body) => JSON.parse(body).model);
+  const getRequested = (body: string) =>
+    /Modelos solicitados: (.*)/.exec(
+      JSON.parse(body).messages.at(-1).content,
+    )![1];
+
+  it("mantém os planos certos e pede ao reserva só os que faltam", async () => {
     const id = await createPiggyBank();
     const requests = mockAi([EQUAL, WRONG_GRADUAL], [GRADUAL, PLATEAU]);
     await generate(id, FORM, aiApp);
-    expect(requests).toHaveLength(2);
-    const { messages } = JSON.parse(requests[1]!);
-    const correction = messages.at(-1).content;
-    expect(correction).toMatch(/"crescente_gradual": a soma deve ser 500000/);
-    expect(correction).toMatch(/"crescente_patamar": faltou/);
-    expect(correction).not.toContain('"igual"');
-    expect((await getOptions(id)).map(([, , usedAi]) => usedAi)).toEqual([
-      true,
-      true,
-      true,
+    expect(getModels(requests)).toEqual([HAIKU, LUNA]);
+    expect(requests.map(getRequested)).toEqual([
+      "igual, crescente_gradual, crescente_patamar",
+      "crescente_gradual, crescente_patamar",
+    ]);
+    // O reserva recebe um pedido novo, sem a resposta do principal.
+    expect(JSON.parse(requests[1]!).messages).toHaveLength(2);
+    expect(await getOptions(id)).toEqual([
+      ["EQUAL", 1250, true],
+      ["GRADUAL", 500, true],
+      ["PLATEAU", 500, true],
     ]);
   });
 
-  it("se errar de novo, calcula o modelo por código, sem os textos", async () => {
+  it.each<[string, Answer[] | string | number]>([
+    ["fora do ar", 500],
+    ["com o pedido recusado", 400],
+    ["com resposta vazia", ""],
+    ["com resposta que não é JSON", "Claro! Aqui estão"],
+    ["com resposta cortada", toContent([EQUAL, GRADUAL]).slice(0, -20)],
+    ["só com planos errados", [WRONG_GRADUAL]],
+  ])("com o principal %s, usa os planos do reserva", async (_name, answer) => {
     const id = await createPiggyBank();
-    mockAi([EQUAL, WRONG_GRADUAL, PLATEAU], [WRONG_GRADUAL]);
+    const requests = mockAi(answer, [EQUAL, GRADUAL, PLATEAU]);
     await generate(id, FORM, aiApp);
+    expect(getModels(requests)).toEqual([HAIKU, LUNA]);
+    expect((await getOptions(id)).every(([, , usedAi]) => usedAi)).toBe(true);
+    expect((await getQuota(id))?.remaining).toBe(2);
+  });
+
+  it("se o reserva também errar, calcula o modelo por código, sem os textos", async () => {
+    const id = await createPiggyBank();
+    const requests = mockAi([EQUAL, WRONG_GRADUAL, PLATEAU], [WRONG_GRADUAL]);
+    await generate(id, FORM, aiApp);
+    expect(requests).toHaveLength(2);
     const options = await getOptions(id);
     expect(options.map(([, , usedAi]) => usedAi)).toEqual([true, false, true]);
     for (const { amounts } of (await getDetails(id, aiApp)).plans) {
@@ -415,14 +442,11 @@ describe("com a IA", () => {
   });
 
   it.each<[string, Parameters<typeof mockAi>]>([
-    ["fora do ar", [500]],
+    ["com os dois fora do ar", [500, 500]],
     ["com a chave recusada", [401]],
-    ["com o pedido recusado", [400]],
-    ["com resposta que não é JSON", ["Claro! Aqui estão"]],
-    ["com resposta cortada", [toContent([EQUAL, GRADUAL]).slice(0, -20)]],
-    ["com o formato errado", ['{"planos":[{"modelo":"igual"}]}']],
-    ["com resposta vazia", [""]],
-    ["só com planos errados", [[WRONG_GRADUAL], [WRONG_GRADUAL]]],
+    ["com os dois sem JSON", ["{", "{}"]],
+    ["com as duas respostas vazias", ["", ""]],
+    ["com os dois errando os planos", [[WRONG_GRADUAL], [WRONG_GRADUAL]]],
   ])("%s, calcula tudo por código e devolve o uso", async (_name, answers) => {
     const id = await createPiggyBank();
     const requests = mockAi(...answers);
@@ -430,29 +454,30 @@ describe("com a IA", () => {
     const options = await getOptions(id);
     expect(options).toHaveLength(3);
     expect(options.every(([, , usedAi]) => !usedAi)).toBe(true);
-    // Só um plano errado merece a correção.
+    // Com a chave recusada, o reserva não é chamado.
     expect(requests).toHaveLength(answers.length);
     expect(await getQuota(id)).toEqual({ remaining: 3, renewsAt: null });
   });
 
-  it("pede a correção de um modelo repetido", async () => {
+  it("um modelo repetido também vai para o reserva", async () => {
     const id = await createPiggyBank();
     const requests = mockAi([EQUAL, EQUAL, GRADUAL, PLATEAU], [EQUAL]);
     await generate(id, FORM, aiApp);
-    expect(requests).toHaveLength(2);
-    const correction = JSON.parse(requests[1]!).messages.at(-1).content;
-    expect(correction).toMatch(/"igual": este plano veio repetido/);
-    expect(correction).not.toContain("crescente");
+    expect(requests.map(getRequested)).toEqual([
+      "igual, crescente_gradual, crescente_patamar",
+      "igual",
+    ]);
     expect((await getOptions(id)).every(([, , usedAi]) => usedAi)).toBe(true);
   });
 
-  it("envia um schema sem as regras que o Haiku recusa, também na correção", async () => {
+  it("envia um schema sem as regras que o Haiku recusa, também para o reserva", async () => {
     const id = await createPiggyBank();
     const requests = mockAi([EQUAL], [GRADUAL, PLATEAU]);
     await generate(id, FORM, aiApp);
-    const [first, correction] = requests.map((body) => JSON.parse(body));
-    expect(correction).toEqual({
+    const [first, second] = requests.map((body) => JSON.parse(body));
+    expect(second).toEqual({
       ...first,
+      model: LUNA,
       messages: expect.any(Array),
     });
     const { schema } = first.response_format.json_schema;
@@ -472,8 +497,12 @@ describe("com a IA", () => {
       .mockReturnValue(AbortSignal.abort());
     const logError = vi.spyOn(aiApp.log, "error");
     await generate(id, FORM, aiApp);
-    expect(getSignal.mock.calls).toEqual([[60_000]]);
-    expect(logError.mock.calls[0]?.[1]).toBe("A IA não respondeu a tempo");
+    // As duas chamadas somam no máximo 90 segundos.
+    expect(getSignal.mock.calls).toEqual([[45_000], [45_000]]);
+    expect(logError.mock.calls.map(([, message]) => message)).toEqual([
+      "A IA não respondeu a tempo",
+      "A IA não respondeu a tempo",
+    ]);
     expect((await getOptions(id)).map(([, , usedAi]) => usedAi)).toEqual([
       false,
       false,
@@ -482,55 +511,19 @@ describe("com a IA", () => {
     expect((await getQuota(id))?.remaining).toBe(3);
   });
 
-  it("a correção só usa o tempo que sobrou", async () => {
+  it("registra os modelos, o motivo e o reserva, sem a chave e sem os valores", async () => {
     const id = await createPiggyBank();
-    const getSignal = vi.spyOn(AbortSignal, "timeout");
-    vi.useFakeTimers({ toFake: ["Date"] });
-    mockAi([EQUAL], [GRADUAL, PLATEAU]);
-    const answer = fetch;
-    vi.stubGlobal("fetch", (...args: Parameters<typeof fetch>) => {
-      vi.setSystemTime(Date.now() + 50_000);
-      return answer(...args);
-    });
+    const logError = vi.spyOn(aiApp.log, "error");
+    mockAi([EQUAL, WRONG_GRADUAL], 402);
     await generate(id, FORM, aiApp);
-    const [[first], [correction]] = getSignal.mock.calls as [
-      [number],
-      [number],
-    ];
-    expect(first).toBe(60_000);
-    expect(correction).toBeLessThanOrEqual(40_000);
-    expect(correction).toBeGreaterThan(30_000);
+    expect(logError.mock.calls).toEqual([
+      [
+        { model: HAIKU, status: undefined, fallback: LUNA },
+        "A IA errou os planos: crescente_gradual, crescente_patamar",
+      ],
+      [{ model: LUNA, status: 402, fallback: null }, "A chamada à IA falhou"],
+    ]);
   });
-
-  it.each<[string, Parameters<typeof mockAi>, [string, number?][]]>([
-    ["da chamada", [402], [["A chamada à IA falhou", 402]]],
-    ["do formato", ["{"], [["A IA não seguiu o formato JSON"]]],
-    [
-      "dos planos",
-      [
-        [EQUAL, WRONG_GRADUAL],
-        [WRONG_GRADUAL, PLATEAU],
-      ],
-      [
-        ["A IA errou os planos: crescente_gradual, crescente_patamar"],
-        ["A IA errou os planos: crescente_gradual"],
-      ],
-    ],
-  ])(
-    "registra a falha %s sem a chave e sem os valores",
-    async (_name, answers, expected) => {
-      const id = await createPiggyBank();
-      const logError = vi.spyOn(aiApp.log, "error");
-      mockAi(...answers);
-      await generate(id, FORM, aiApp);
-      expect(logError.mock.calls).toEqual(
-        expected.map(([message, status]) => [
-          { model: "anthropic/claude-haiku-5.5", status },
-          message,
-        ]),
-      );
-    },
-  );
 
   it("não chama a IA quando o teto não alcança a meta", async () => {
     const id = await createPiggyBank();

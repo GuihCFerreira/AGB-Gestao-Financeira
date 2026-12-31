@@ -7,6 +7,9 @@ export type AssistantModel = "openai/gpt-6-luna" | "anthropic/claude-haiku-5.5";
 
 type ReasoningEffort = "low" | "medium" | "high";
 
+/** Uma geração faz até duas chamadas, então espera no máximo o dobro disso. */
+const CALL_TIMEOUT = 45_000;
+
 /** Parâmetros do OpenRouter que não existem nos tipos do SDK da OpenAI. */
 interface OpenRouterParams {
   reasoning?: { effort: ReasoningEffort };
@@ -39,12 +42,45 @@ export class AssistantError extends Error {
   ) {
     super(message);
   }
+
+  /** A chave foi recusada. É a mesma nos dois modelos, então não há reserva. */
+  get isConfigError() {
+    return this.status === 401;
+  }
 }
 
-export const logAssistantError = (
+/** O modelo principal e o reserva. */
+export type AssistantModels = readonly [AssistantModel, AssistantModel];
+
+/**
+ * Tenta com o modelo principal e, se ele falhar, com o reserva, uma vez cada. O
+ * log diz para qual reserva a falha passou, ou `null` se não havia mais nenhum.
+ */
+export const askWithFallback = async <T>(
+  [main, fallback]: AssistantModels,
+  ask: (model: AssistantModel) => Promise<T>,
   log: FastifyBaseLogger,
-  { message, model, status }: AssistantError,
-) => log.error({ model, status }, message);
+): Promise<T> => {
+  const handleFailure = (error: unknown, next: AssistantModel | null) => {
+    if (!(error instanceof AssistantError)) throw error;
+    const { model, status, message, isConfigError } = error;
+    const nextModel = isConfigError ? null : next;
+    log.error({ model, status, fallback: nextModel }, message);
+    if (!nextModel) throw error;
+  };
+
+  try {
+    return await ask(main);
+  } catch (error) {
+    handleFailure(error, fallback);
+  }
+  try {
+    return await ask(fallback);
+  } catch (error) {
+    handleFailure(error, null);
+    throw error;
+  }
+};
 
 /**
  * Conversa com o assistente de finanças, pelo OpenRouter, e devolve o texto da
@@ -57,7 +93,7 @@ export const askAssistant = async (
     model = "openai/gpt-6-luna",
     effort = "low",
     responseFormat,
-    timeout = 60_000,
+    timeout = CALL_TIMEOUT,
   }: ChatOptions = {},
 ) => {
   const openRouter = new OpenAI({

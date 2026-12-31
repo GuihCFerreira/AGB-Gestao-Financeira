@@ -4,6 +4,7 @@ import {
   type AiReport,
   type AiReportQuota,
   formatDateTime,
+  getReportWaitMessage,
 } from "@finance-ai/shared";
 import type {
   AiReport as AiReportRecord,
@@ -12,6 +13,7 @@ import type {
 } from "@prisma/client";
 import { getUsage, inCurrentCycle, lockUsage } from "../../lib/ai-usage";
 import { HttpError } from "../../lib/errors";
+import { getCurrentWait } from "./failures";
 
 /** Relatório como a API devolve, ou `null` se o texto não foi guardado. */
 const serializeReport = ({
@@ -42,14 +44,13 @@ export const getQuota = async (
   db: PrismaClient,
   userId: string,
 ): Promise<AiReportQuota> => {
-  const { reports, remaining, renewsAt } = await getCycle(
-    db,
-    userId,
-    new Date(),
-  );
+  const now = new Date();
+  const { reports, remaining, renewsAt } = await getCycle(db, userId, now);
+  const retryAt = await getCurrentWait(db, userId, now);
   return {
     remaining,
     renewsAt: renewsAt && renewsAt.toISOString(),
+    retryAt: retryAt && retryAt.toISOString(),
     // Um que ainda está sendo gerado não tem texto, então vale o anterior.
     lastReport:
       remaining === 0
@@ -59,7 +60,10 @@ export const getQuota = async (
   };
 };
 
-/** Registra o uso de um relatório, ou recusa se a cota do ciclo acabou. */
+/**
+ * Registra o uso de um relatório, ou recusa se a cota do ciclo acabou ou se a
+ * pessoa ainda precisa esperar por causa de uma falha da IA.
+ */
 export const reserveReport = (db: PrismaClient, userId: string) =>
   db.$transaction(async (tx) => {
     await lockUsage(tx, userId);
@@ -71,6 +75,8 @@ export const reserveReport = (db: PrismaClient, userId: string) =>
         `Você já gerou os ${AI_REPORTS_PER_CYCLE} relatórios disponíveis. O próximo libera em ${formatDateTime(renewsAt)}.`,
       );
     }
+    const retryAt = await getCurrentWait(tx, userId, now);
+    if (retryAt) throw new HttpError(429, getReportWaitMessage(retryAt));
     return tx.aiReport.create({
       data: { userId, cycleStartedAt: startedAt ?? now },
     });

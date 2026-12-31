@@ -4,14 +4,20 @@ import {
   type PiggyBankPlanTexts,
   type PlanGoal,
 } from "@finance-ai/shared";
+import type { FastifyBaseLogger } from "fastify";
 import { z } from "zod";
 import {
   askAssistant,
   AssistantError,
   type AssistantModel,
+  type AssistantModels,
+  askWithFallback,
 } from "../../lib/assistant";
 
-const AI_MODEL: AssistantModel = "anthropic/claude-haiku-5.5";
+const AI_MODELS: AssistantModels = [
+  "anthropic/claude-haiku-5.5",
+  "openai/gpt-6-luna",
+];
 
 /** Nomes dos modelos na conversa com a IA. */
 const MODEL_NAMES = {
@@ -19,12 +25,6 @@ const MODEL_NAMES = {
   GRADUAL: "crescente_gradual",
   PLATEAU: "crescente_patamar",
 } as const satisfies Record<PiggyBankPlanModel, string>;
-
-/** A segunda tentativa é a correção. */
-const ATTEMPTS = 2;
-/** A IA raciocina antes de responder, e a pessoa espera pelas duas chamadas. */
-const CALL_TIMEOUT = 60_000;
-const TOTAL_TIMEOUT = 90_000;
 
 const textSchema = z
   .string()
@@ -122,62 +122,46 @@ interface AskPlansParams {
   apiKey: string;
   goal: PlanGoal;
   models: PiggyBankPlanModel[];
-  onError: (error: AssistantError) => void;
+  log: FastifyBaseLogger;
 }
 
 /**
- * Pede os planos à IA e, uma vez, a correção dos que vierem errados. Devolve só
- * os que passaram na conferência, então pode faltar algum ou todos. Se a IA
- * falhar ou não responder no formato, não insiste.
+ * Pede os planos à IA. O reserva só recebe os que o principal não entregou
+ * certos. Devolve os que passaram na conferência, então pode faltar algum ou
+ * todos.
  */
 export const askPlans = async ({
   apiKey,
   goal,
   models,
-  onError,
+  log,
 }: AskPlansParams) => {
   const plans = new Map<PiggyBankPlanModel, AskedPlan>();
-  const messages: Parameters<typeof askAssistant>[1] = [
-    { role: "user", content: getPrompt(goal, models) },
-  ];
-  const deadline = Date.now() + TOTAL_TIMEOUT;
-  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
-    // Nunca negativo, mesmo que o relógio do servidor pule.
-    const timeLeft = Math.max(1, deadline - Date.now());
-    let content: string;
-    try {
-      content = await askAssistant(apiKey, messages, {
-        model: AI_MODEL,
-        responseFormat: RESPONSE_FORMAT,
-        timeout: Math.min(CALL_TIMEOUT, timeLeft),
-      });
-    } catch (error) {
-      if (!(error instanceof AssistantError)) throw error;
-      onError(error);
-      break;
-    }
 
+  const askMissing = async (aiModel: AssistantModel) => {
+    const missing = models.filter((model) => !plans.has(model));
+    const content = await askAssistant(
+      apiKey,
+      [{ role: "user", content: getPrompt(goal, missing) }],
+      { model: aiModel, responseFormat: RESPONSE_FORMAT },
+    );
     const answers = parseAnswer(content);
     if (!answers) {
-      onError(new AssistantError("A IA não seguiu o formato JSON", AI_MODEL));
-      break;
+      throw new AssistantError("A IA não seguiu o formato JSON", aiModel);
     }
+
     const refused: string[] = [];
-    const problems: string[] = [];
-    for (const model of models) {
-      if (plans.has(model)) continue;
+    for (const model of missing) {
       const name = MODEL_NAMES[model];
       const [answer, repeated] = answers.filter(
         ({ modelo }) => modelo === name,
       );
-      const problem = !answer
-        ? "faltou este plano, no formato JSON solicitado"
-        : repeated
-          ? "este plano veio repetido, mande só um"
-          : getPlanProblem(model, answer.valoresEmCentavos, goal);
-      if (!answer || problem) {
+      if (
+        !answer ||
+        repeated ||
+        getPlanProblem(model, answer.valoresEmCentavos, goal)
+      ) {
         refused.push(name);
-        problems.push(`- "${name}": ${problem}.`);
         continue;
       }
       plans.set(model, {
@@ -189,21 +173,20 @@ export const askPlans = async ({
         },
       });
     }
-    if (problems.length === 0) break;
-    // O problema cita valores do cofrinho, então o log só leva o nome do plano.
-    onError(
-      new AssistantError(
+    if (refused.length > 0) {
+      // O log não leva o problema de cada um, que cita valores do cofrinho.
+      throw new AssistantError(
         `A IA errou os planos: ${refused.join(", ")}`,
-        AI_MODEL,
-      ),
-    );
-    messages.push(
-      { role: "assistant", content },
-      {
-        role: "user",
-        content: `Estes planos têm erros:\n${problems.join("\n")}\nCorrija e responda no mesmo formato, somente com eles.`,
-      },
-    );
+        aiModel,
+      );
+    }
+  };
+
+  try {
+    await askWithFallback(AI_MODELS, askMissing, log);
+  } catch (error) {
+    // Os planos certos continuam valendo, e o que falta é calculado por código.
+    if (!(error instanceof AssistantError)) throw error;
   }
   return plans;
 };

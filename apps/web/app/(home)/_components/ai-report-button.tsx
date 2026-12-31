@@ -20,6 +20,7 @@ import {
   type AiReportQuota,
   formatDateTime,
   formatReferenceMonth,
+  getReportWaitMessage,
   type Period,
 } from "@finance-ai/shared";
 import { useRouter } from "next/navigation";
@@ -32,7 +33,8 @@ interface AiReportButtonProps {
   quota: AiReportQuota;
 }
 
-const getQuotaMessage = ({ remaining, renewsAt }: AiReportQuota) => {
+const getQuotaMessage = ({ remaining, renewsAt, retryAt }: AiReportQuota) => {
+  if (retryAt && remaining > 0) return getReportWaitMessage(retryAt);
   if (!renewsAt) {
     return `Você pode gerar 1 relatório por dia. Se não gostar, pode pedir mais ${AI_REPORT_RETRIES}.`;
   }
@@ -101,7 +103,9 @@ const AiReportButton = ({ period, quota }: AiReportButtonProps) => {
           </DialogClose>
           <Button
             onClick={handleGenerateReportClick}
-            disabled={reportIsLoading || quota.remaining === 0}
+            disabled={
+              reportIsLoading || quota.remaining === 0 || quota.retryAt !== null
+            }
           >
             {reportIsLoading && <Loader2Icon className="animate-spin" />}
             {quota.renewsAt ? "Gerar outro relatório" : "Gerar relatório"}
