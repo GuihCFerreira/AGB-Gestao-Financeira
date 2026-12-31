@@ -5,7 +5,13 @@ import {
   type PlanGoal,
 } from "@finance-ai/shared";
 import { z } from "zod";
-import { askAssistant, AssistantError } from "../../lib/assistant";
+import {
+  askAssistant,
+  AssistantError,
+  type AssistantModel,
+} from "../../lib/assistant";
+
+const AI_MODEL: AssistantModel = "anthropic/claude-haiku-5.5";
 
 /** Nomes dos modelos na conversa com a IA. */
 const MODEL_NAMES = {
@@ -14,9 +20,11 @@ const MODEL_NAMES = {
   PLATEAU: "crescente_patamar",
 } as const satisfies Record<PiggyBankPlanModel, string>;
 
-/** Uma geração tem no máximo duas chamadas, e a pessoa espera por elas. */
-const TIMEOUT = 45_000;
+/** A segunda tentativa é a correção. */
 const ATTEMPTS = 2;
+/** A IA raciocina antes de responder, e a pessoa espera pelas duas chamadas. */
+const CALL_TIMEOUT = 60_000;
+const TOTAL_TIMEOUT = 90_000;
 
 const textSchema = z
   .string()
@@ -43,6 +51,10 @@ const PLAN_PROPERTIES = {
   pontoPositivo: TEXT,
   pontoDeAtencao: TEXT,
 };
+/**
+ * O Haiku recusa schemas com limites, como `minimum`, `multipleOf` e `maxItems`.
+ * Quem confere as quantidades e os valores é o `getPlanProblem`.
+ */
 const RESPONSE_FORMAT = {
   type: "json_schema" as const,
   json_schema: {
@@ -92,6 +104,7 @@ Regras:
 Para cada plano, escreva um resumo curto, um ponto positivo e um ponto de atenção.
 Responda somente no formato JSON solicitado, com os valores em centavos.`;
 
+/** `null` se a resposta não for um JSON completo, no formato pedido. */
 const parseAnswer = (content: string) => {
   try {
     return answerSchema.parse(JSON.parse(content)).planos;
@@ -114,7 +127,8 @@ interface AskPlansParams {
 
 /**
  * Pede os planos à IA e, uma vez, a correção dos que vierem errados. Devolve só
- * os que passaram na conferência, então pode faltar algum ou todos.
+ * os que passaram na conferência, então pode faltar algum ou todos. Se a IA
+ * falhar ou não responder no formato, não insiste.
  */
 export const askPlans = async ({
   apiKey,
@@ -126,14 +140,16 @@ export const askPlans = async ({
   const messages: Parameters<typeof askAssistant>[1] = [
     { role: "user", content: getPrompt(goal, models) },
   ];
-
+  const deadline = Date.now() + TOTAL_TIMEOUT;
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    // Nunca negativo, mesmo que o relógio do servidor pule.
+    const timeLeft = Math.max(1, deadline - Date.now());
     let content: string;
     try {
       content = await askAssistant(apiKey, messages, {
-        model: "anthropic/claude-haiku-5.5",
+        model: AI_MODEL,
         responseFormat: RESPONSE_FORMAT,
-        timeout: TIMEOUT,
+        timeout: Math.min(CALL_TIMEOUT, timeLeft),
       });
     } catch (error) {
       if (!(error instanceof AssistantError)) throw error;
@@ -142,15 +158,25 @@ export const askPlans = async ({
     }
 
     const answers = parseAnswer(content);
+    if (!answers) {
+      onError(new AssistantError("A IA não seguiu o formato JSON", AI_MODEL));
+      break;
+    }
+    const refused: string[] = [];
     const problems: string[] = [];
     for (const model of models) {
       if (plans.has(model)) continue;
       const name = MODEL_NAMES[model];
-      const answer = answers?.find(({ modelo }) => modelo === name);
-      const problem = answer
-        ? getPlanProblem(model, answer.valoresEmCentavos, goal)
-        : "faltou este plano, no formato JSON solicitado";
+      const [answer, repeated] = answers.filter(
+        ({ modelo }) => modelo === name,
+      );
+      const problem = !answer
+        ? "faltou este plano, no formato JSON solicitado"
+        : repeated
+          ? "este plano veio repetido, mande só um"
+          : getPlanProblem(model, answer.valoresEmCentavos, goal);
       if (!answer || problem) {
+        refused.push(name);
         problems.push(`- "${name}": ${problem}.`);
         continue;
       }
@@ -164,6 +190,13 @@ export const askPlans = async ({
       });
     }
     if (problems.length === 0) break;
+    // O problema cita valores do cofrinho, então o log só leva o nome do plano.
+    onError(
+      new AssistantError(
+        `A IA errou os planos: ${refused.join(", ")}`,
+        AI_MODEL,
+      ),
+    );
     messages.push(
       { role: "assistant", content },
       {

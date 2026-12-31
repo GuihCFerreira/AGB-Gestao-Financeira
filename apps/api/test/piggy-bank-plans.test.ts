@@ -85,6 +85,8 @@ const getStatuses = async (id: string) =>
 beforeEach(resetDatabase);
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 afterAll(() => db.$disconnect());
 
@@ -415,32 +417,120 @@ describe("com a IA", () => {
   it.each<[string, Parameters<typeof mockAi>]>([
     ["fora do ar", [500]],
     ["com a chave recusada", [401]],
-    ["com resposta que não é JSON", ["Claro! Aqui estão", "{"]],
-    ["com o formato errado", ['{"planos":[{"modelo":"igual"}]}', "{}"]],
+    ["com o pedido recusado", [400]],
+    ["com resposta que não é JSON", ["Claro! Aqui estão"]],
+    ["com resposta cortada", [toContent([EQUAL, GRADUAL]).slice(0, -20)]],
+    ["com o formato errado", ['{"planos":[{"modelo":"igual"}]}']],
     ["com resposta vazia", [""]],
     ["só com planos errados", [[WRONG_GRADUAL], [WRONG_GRADUAL]]],
   ])("%s, calcula tudo por código e devolve o uso", async (_name, answers) => {
     const id = await createPiggyBank();
-    mockAi(...answers);
+    const requests = mockAi(...answers);
     await generate(id, FORM, aiApp);
     const options = await getOptions(id);
     expect(options).toHaveLength(3);
     expect(options.every(([, , usedAi]) => !usedAi)).toBe(true);
+    // Só um plano errado merece a correção.
+    expect(requests).toHaveLength(answers.length);
     expect(await getQuota(id)).toEqual({ remaining: 3, renewsAt: null });
   });
 
-  it("registra a falha sem a chave e sem o pedido", async () => {
+  it("pede a correção de um modelo repetido", async () => {
     const id = await createPiggyBank();
-    const logError = vi.spyOn(aiApp.log, "error");
-    mockAi(402);
+    const requests = mockAi([EQUAL, EQUAL, GRADUAL, PLATEAU], [EQUAL]);
     await generate(id, FORM, aiApp);
-    expect(logError.mock.calls).toEqual([
-      [
-        { model: "anthropic/claude-haiku-5.5", status: 402 },
-        "A chamada à IA falhou",
-      ],
-    ]);
+    expect(requests).toHaveLength(2);
+    const correction = JSON.parse(requests[1]!).messages.at(-1).content;
+    expect(correction).toMatch(/"igual": este plano veio repetido/);
+    expect(correction).not.toContain("crescente");
+    expect((await getOptions(id)).every(([, , usedAi]) => usedAi)).toBe(true);
   });
+
+  it("envia um schema sem as regras que o Haiku recusa, também na correção", async () => {
+    const id = await createPiggyBank();
+    const requests = mockAi([EQUAL], [GRADUAL, PLATEAU]);
+    await generate(id, FORM, aiApp);
+    const [first, correction] = requests.map((body) => JSON.parse(body));
+    expect(correction).toEqual({
+      ...first,
+      messages: expect.any(Array),
+    });
+    const { schema } = first.response_format.json_schema;
+    expect(JSON.stringify(schema)).not.toMatch(
+      /"(minimum|maximum|exclusiveMinimum|exclusiveMaximum|multipleOf|minItems|maxItems)"/,
+    );
+    for (const item of [schema, schema.properties.planos.items]) {
+      expect(item.additionalProperties).toBe(false);
+      expect(item.required).toEqual(Object.keys(item.properties));
+    }
+  });
+
+  it("no tempo esgotado, calcula tudo por código", async () => {
+    const id = await createPiggyBank();
+    const getSignal = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(AbortSignal.abort());
+    const logError = vi.spyOn(aiApp.log, "error");
+    await generate(id, FORM, aiApp);
+    expect(getSignal.mock.calls).toEqual([[60_000]]);
+    expect(logError.mock.calls[0]?.[1]).toBe("A IA não respondeu a tempo");
+    expect((await getOptions(id)).map(([, , usedAi]) => usedAi)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect((await getQuota(id))?.remaining).toBe(3);
+  });
+
+  it("a correção só usa o tempo que sobrou", async () => {
+    const id = await createPiggyBank();
+    const getSignal = vi.spyOn(AbortSignal, "timeout");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    mockAi([EQUAL], [GRADUAL, PLATEAU]);
+    const answer = fetch;
+    vi.stubGlobal("fetch", (...args: Parameters<typeof fetch>) => {
+      vi.setSystemTime(Date.now() + 50_000);
+      return answer(...args);
+    });
+    await generate(id, FORM, aiApp);
+    const [[first], [correction]] = getSignal.mock.calls as [
+      [number],
+      [number],
+    ];
+    expect(first).toBe(60_000);
+    expect(correction).toBeLessThanOrEqual(40_000);
+    expect(correction).toBeGreaterThan(30_000);
+  });
+
+  it.each<[string, Parameters<typeof mockAi>, [string, number?][]]>([
+    ["da chamada", [402], [["A chamada à IA falhou", 402]]],
+    ["do formato", ["{"], [["A IA não seguiu o formato JSON"]]],
+    [
+      "dos planos",
+      [
+        [EQUAL, WRONG_GRADUAL],
+        [WRONG_GRADUAL, PLATEAU],
+      ],
+      [
+        ["A IA errou os planos: crescente_gradual, crescente_patamar"],
+        ["A IA errou os planos: crescente_gradual"],
+      ],
+    ],
+  ])(
+    "registra a falha %s sem a chave e sem os valores",
+    async (_name, answers, expected) => {
+      const id = await createPiggyBank();
+      const logError = vi.spyOn(aiApp.log, "error");
+      mockAi(...answers);
+      await generate(id, FORM, aiApp);
+      expect(logError.mock.calls).toEqual(
+        expected.map(([message, status]) => [
+          { model: "anthropic/claude-haiku-5.5", status },
+          message,
+        ]),
+      );
+    },
+  );
 
   it("não chama a IA quando o teto não alcança a meta", async () => {
     const id = await createPiggyBank();
