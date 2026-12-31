@@ -16,6 +16,7 @@ import {
 } from "@finance-ai/shared";
 import Image from "next/image";
 import Link from "next/link";
+import SettleEntryButton from "./settle-entry-button";
 
 const AMOUNT_COLORS = {
   [TransactionType.DEPOSIT]: "text-primary",
@@ -67,6 +68,27 @@ const Entry = ({
   </div>
 );
 
+const EntryItem = ({ entry }: { entry: DashboardEntry }) => {
+  const content = <Entry {...entry} />;
+  if (entry.invoice) {
+    const { creditCardId, month } = entry.invoice;
+    return (
+      <Link
+        href={`/credit-cards?card=${creditCardId}&month=${month}`}
+        title="Ver a fatura"
+        className="block rounded-lg hover:opacity-80"
+      >
+        {content}
+      </Link>
+    );
+  }
+  // Só despesas ficam em aberto.
+  if (entry.status === DashboardEntryStatus.PENDING) {
+    return <SettleEntryButton entry={entry}>{content}</SettleEntryButton>;
+  }
+  return content;
+};
+
 interface LastTransactionsProps {
   entries: DashboardEntry[];
 }
@@ -80,20 +102,9 @@ const LastTransactions = ({ entries }: LastTransactionsProps) => (
       </Button>
     </CardHeader>
     <CardContent className="space-y-6">
-      {entries.map((entry) =>
-        entry.invoice ? (
-          <Link
-            key={entry.id}
-            href={`/credit-cards?card=${entry.invoice.creditCardId}&month=${entry.invoice.month}`}
-            title="Ver a fatura"
-            className="block rounded-lg hover:opacity-80"
-          >
-            <Entry {...entry} />
-          </Link>
-        ) : (
-          <Entry key={entry.id} {...entry} />
-        ),
-      )}
+      {entries.map((entry) => (
+        <EntryItem key={entry.id} entry={entry} />
+      ))}
     </CardContent>
   </ScrollArea>
 );
