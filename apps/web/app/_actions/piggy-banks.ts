@@ -1,6 +1,8 @@
 "use server";
 
 import {
+  type ConfirmPlanMonth,
+  confirmPlanMonthSchema,
   movePiggyBankSchema,
   type PiggyBankEntryForm,
   piggyBankEntryFormSchema,
@@ -13,6 +15,7 @@ import {
   transactionIdSchema,
 } from "@finance-ai/shared";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { api, returnConflict } from "@/app/_lib/api";
 
 /** Roda a mudança e atualiza as páginas, que todas usam a lista de cofrinhos. */
@@ -99,3 +102,19 @@ export const choosePiggyBankPlan = async (id: string, planId: string) =>
 
 export const deletePiggyBankPlan = async (id: string) =>
   change(() => api.deletePiggyBankPlan(piggyBankIdSchema.parse(id)));
+
+export const confirmPlanMonth = async (id: string, params: ConfirmPlanMonth) =>
+  change(() =>
+    api.confirmPlanMonth(
+      piggyBankIdSchema.parse(id),
+      confirmPlanMonthSchema.parse(params),
+    ),
+  );
+
+export const undoPlanMonth = async (id: string, entryId: number) =>
+  change(() =>
+    api.undoPlanMonth(
+      piggyBankIdSchema.parse(id),
+      z.number().int().parse(entryId),
+    ),
+  );

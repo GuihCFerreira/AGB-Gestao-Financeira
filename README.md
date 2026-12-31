@@ -122,6 +122,8 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 | POST   | `/piggy-banks/:id/plans`                                | Gera os planos mensais, com ou sem IA                   |
 | POST   | `/piggy-banks/:id/plans/:planId/choice`                 | Escolhe um dos últimos planos gerados                   |
 | DELETE | `/piggy-banks/:id/plan`                                 | Exclui o plano ativo                                    |
+| POST   | `/piggy-banks/:id/plan/months`                          | Confirma o próximo mês do plano, lançando o depósito    |
+| DELETE | `/piggy-banks/:id/plan/months/:entryId`                 | Desfaz um mês confirmado com R$ 0,00                    |
 | GET    | `/ai-reports/quota`                                     | Quantos relatórios de IA restam e quando a cota volta   |
 | POST   | `/ai-reports`                                           | Gera o relatório de IA do mês                           |
 | POST   | `/webhooks/clerk`                                       | Recebe o evento `user.deleted` do Clerk                 |
@@ -145,6 +147,12 @@ Excluir um cofrinho deixa os investimentos dele sem nenhum. Depois do primeiro s
 Um cofrinho com meta pode ter um plano, que divide entre os meses o que falta depositar. Cada geração traz até três modelos (igual, crescente gradual e crescente com patamar), e um só fica ativo, em `activePlanId`. Os outros ficam para consulta. Um plano não é editado: com um ativo, a meta e a data final ficam travadas até ele ser excluído.
 
 As regras de cada modelo ficam em `packages/shared/src/piggy-bank-plan.ts`, com os valores em centavos inteiros. Tudo o que a IA responde passa por `getPlanProblem`. Se algo estiver errado, ela tem uma chance de corrigir, e o que ainda faltar é calculado por `calculatePlan`, sem os textos. O mesmo vale sem a `OPENAI_API_KEY`, com a IA fora do ar ou com a cota esgotada. São três gerações com IA por semana para cada pessoa, contadas em `AiPlanGeneration`, e uma que não aproveitou nada da IA não conta. Para a IA vão só o valor, os meses, o teto e os modelos.
+
+Com o plano ativo, cada depósito gera um `PiggyBankPlanEntry`: a confirmação de um mês ou, se foi feito fora do plano, um extra. Extras, faltas e os novos valores dos meses não ficam salvos. `getPlanProgress`, em `packages/shared/src/piggy-bank-progress.ts`, refaz tudo a partir desses movimentos, na ordem em que foram registrados, e por isso editar ou excluir um depósito basta para recalcular o plano. Enquanto a meta não é alcançada, esta conta sempre fecha:
+
+```text
+guardado + meses pendentes + valor em aberto − extras disponíveis = meta
+```
 
 ## Relatório de IA
 

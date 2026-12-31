@@ -23,6 +23,7 @@ import {
   lockPiggyBank,
 } from "../piggy-banks/records";
 import { askPlans, type AskedPlan } from "./ask-plans";
+import { getTracking, toReais } from "./entries";
 import { reserveGeneration } from "./quota";
 
 const serializePlan = (
@@ -40,14 +41,14 @@ const serializePlan = (
     createdAt,
   }: PiggyBankPlanRecord,
   activePlanId: string | null,
-): PiggyBankPlan => ({
+): Omit<PiggyBankPlan, "tracking"> => ({
   id,
   model,
   status: id === activePlanId ? "ACTIVE" : isSelectable ? "OPTION" : "OTHER",
   startMonth,
   endDate,
   monthlyCeiling: monthlyCeiling?.toNumber() ?? null,
-  amounts: amounts.map((amount) => Number(amount) / 100),
+  amounts: toReais(amounts),
   texts: summary && strength && caution ? { summary, strength, caution } : null,
   createdAt: createdAt.toISOString(),
 });
@@ -55,14 +56,19 @@ const serializePlan = (
 /** Todos os planos de um cofrinho, do mais recente ao mais antigo. */
 export const getPlans = async (
   db: Prisma.TransactionClient,
-  piggyBankId: string,
-) => {
+  piggyBank: PiggyBank,
+): Promise<PiggyBankPlan[]> => {
   const { activePlanId, plans } = await db.piggyBank.findUniqueOrThrow({
-    where: { id: piggyBankId },
+    where: { id: piggyBank.id },
     // O modelo segue a ordem do enum, para os três virem sempre iguais.
     include: { plans: { orderBy: [{ createdAt: "desc" }, { model: "asc" }] } },
   });
-  return plans.map((plan) => serializePlan(plan, activePlanId));
+  const activePlan = plans.find(({ id }) => id === activePlanId);
+  const tracking = activePlan && (await getTracking(db, activePlan, piggyBank));
+  return plans.map((plan) => ({
+    ...serializePlan(plan, activePlanId),
+    tracking: (plan === activePlan && tracking) || null,
+  }));
 };
 
 /** Confere se dá para gerar ou escolher um plano e devolve o que falta. */

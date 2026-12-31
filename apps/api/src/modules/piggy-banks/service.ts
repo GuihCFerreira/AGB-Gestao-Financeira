@@ -1,13 +1,10 @@
 import {
-  CategoryRole,
   getPiggyBankDepositName,
   getPiggyBankWithdrawalName,
   type PiggyBankDetails,
   type PiggyBankEntryForm,
   type PiggyBankForm,
   type PiggyBankSummary,
-  startOfDay,
-  TransactionPaymentMethod,
   TransactionType,
 } from "@finance-ai/shared";
 import { Prisma, type PrismaClient } from "@prisma/client";
@@ -19,9 +16,11 @@ import {
   transactionInclude,
 } from "../transactions/serialize";
 import { getPlanQuota } from "../piggy-bank-plans/quota";
+import { addPlanExtra } from "../piggy-bank-plans/entries";
 import { discardOptions, getPlans } from "../piggy-bank-plans/service";
 import {
   assertIsActive,
+  createPiggyBankTransaction,
   getPiggyBank,
   lockPiggyBank,
   lockPiggyBanks,
@@ -58,7 +57,7 @@ export const getPiggyBankDetails = async (
   return {
     ...piggyBank,
     transactions: transactions.map(serializeTransaction),
-    plans: await getPlans(db, id),
+    plans: await getPlans(db, piggyBank),
     planQuota: env.OPENAI_API_KEY ? await getPlanQuota(db, userId) : null,
   };
 };
@@ -93,7 +92,7 @@ export const getPiggyBankSummary = async (
  * Faz uma mudança em um investimento ou saque que está, ou vai passar a estar,
  * em um cofrinho. Nada é salvo se algum disponível ficar negativo.
  */
-export const changePiggyBankTransaction = async <T>(
+export const changePiggyBankTransaction = async <T extends { id: string }>(
   tx: Db,
   userId: string,
   { from, to }: { from: string | null; to: string | null },
@@ -108,6 +107,13 @@ export const changePiggyBankTransaction = async <T>(
     assertIsActive(await getPiggyBank(tx, userId, to));
   }
   const result = await change();
+  if (from !== to) {
+    // Sai do plano do cofrinho de antes, e no novo entra como um extra.
+    await tx.piggyBankPlanEntry.deleteMany({
+      where: { transactionId: result.id },
+    });
+    if (to) await addPlanExtra(tx, to, result.id);
+  }
   for (const id of ids) {
     const { name, available } = await getPiggyBank(tx, userId, id);
     if (available < 0) {
@@ -233,40 +239,29 @@ export const deletePiggyBank = (db: PrismaClient, userId: string, id: string) =>
     await tx.piggyBank.delete({ where: { id } });
   });
 
-/** Lança um depósito (investimento) ou um saque (depósito) do cofrinho. */
 const createEntry = (
   db: PrismaClient,
   userId: string,
   id: string,
-  { amount, date }: PiggyBankEntryForm,
+  entry: PiggyBankEntryForm,
   type: "INVESTMENT" | "DEPOSIT",
 ) =>
   db.$transaction(async (tx) => {
     const piggyBank = await lockPiggyBank(tx, userId, id);
     assertIsActive(piggyBank);
     const isWithdrawal = type === TransactionType.DEPOSIT;
-    if (isWithdrawal && amount > piggyBank.available) {
+    if (isWithdrawal && entry.amount > piggyBank.available) {
       throw new HttpError(409, "O saque não pode passar do disponível.");
     }
-    const category = await tx.category.findUniqueOrThrow({
-      where: { userId_role: { userId, role: CategoryRole.PIGGY_BANK } },
-    });
-    const getName = isWithdrawal
-      ? getPiggyBankWithdrawalName
-      : getPiggyBankDepositName;
-    return tx.transaction.create({
-      data: {
-        userId,
-        name: getName(piggyBank.name),
-        type,
-        amount,
-        categoryId: category.id,
-        paymentMethod: TransactionPaymentMethod.PIX,
-        date: startOfDay(date),
-        settledOn: date,
-        piggyBankId: id,
-      },
-    });
+    const transaction = await createPiggyBankTransaction(
+      tx,
+      userId,
+      piggyBank,
+      entry,
+      type,
+    );
+    if (!isWithdrawal) await addPlanExtra(tx, id, transaction.id);
+    return transaction;
   });
 
 export const depositInPiggyBank = (

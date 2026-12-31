@@ -7,6 +7,7 @@ import type {
   CancelSubscription,
   Category,
   CategoryForm,
+  ConfirmPlanMonth,
   CreditCard,
   CreditCardForm,
   Dashboard,
@@ -277,6 +278,10 @@ export const api = {
       "POST",
       `${getPiggyBankPath(id)}/plans/${encodeURIComponent(planId)}/choice`,
     ),
+  confirmPlanMonth: (id: string, body: ConfirmPlanMonth) =>
+    request<void>("POST", `${getPiggyBankPath(id)}/plan/months`, body),
+  undoPlanMonth: (id: string, entryId: number) =>
+    request<void>("DELETE", `${getPiggyBankPath(id)}/plan/months/${entryId}`),
   deletePiggyBankPlan: (id: string) =>
     request<void>("DELETE", `${getPiggyBankPath(id)}/plan`),
   moveInvestment: (transactionId: string, body: MovePiggyBank) =>

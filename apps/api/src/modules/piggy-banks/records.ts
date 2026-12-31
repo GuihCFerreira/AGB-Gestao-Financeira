@@ -1,4 +1,13 @@
-import { type PiggyBank, TransactionType } from "@finance-ai/shared";
+import {
+  CategoryRole,
+  getPiggyBankDepositName,
+  getPiggyBankWithdrawalName,
+  type PiggyBank,
+  type PiggyBankEntryForm,
+  startOfDay,
+  TransactionPaymentMethod,
+  TransactionType,
+} from "@finance-ai/shared";
 import type { PiggyBank as PiggyBankRecord, Prisma } from "@prisma/client";
 import { ZERO } from "../../lib/amounts";
 import { HttpError } from "../../lib/errors";
@@ -68,4 +77,34 @@ export const assertIsActive = ({ name, isArchived }: PiggyBank) => {
       `O cofrinho ${name} está arquivado. Desarquive antes.`,
     );
   }
+};
+
+/** Lança um depósito (investimento) ou um saque (depósito) do cofrinho. */
+export const createPiggyBankTransaction = async (
+  tx: Db,
+  userId: string,
+  { id, name }: PiggyBank,
+  { amount, date }: PiggyBankEntryForm,
+  type: "INVESTMENT" | "DEPOSIT",
+) => {
+  const category = await tx.category.findUniqueOrThrow({
+    where: { userId_role: { userId, role: CategoryRole.PIGGY_BANK } },
+  });
+  const getName =
+    type === TransactionType.DEPOSIT
+      ? getPiggyBankWithdrawalName
+      : getPiggyBankDepositName;
+  return tx.transaction.create({
+    data: {
+      userId,
+      name: getName(name),
+      type,
+      amount,
+      categoryId: category.id,
+      paymentMethod: TransactionPaymentMethod.PIX,
+      date: startOfDay(date),
+      settledOn: date,
+      piggyBankId: id,
+    },
+  });
 };

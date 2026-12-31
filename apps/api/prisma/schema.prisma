@@ -39,7 +39,8 @@ model Transaction {
 
   // Cofrinho. Em um investimento é um depósito nele, e em um depósito, um saque.
   piggyBankId String?
-  piggyBank   PiggyBank? @relation(fields: [piggyBankId], references: [id], onDelete: SetNull)
+  piggyBank   PiggyBank?          @relation(fields: [piggyBankId], references: [id], onDelete: SetNull)
+  planEntry   PiggyBankPlanEntry?
 
   // Conta a receber que divide esta despesa.
   receivable       Receivable?
@@ -189,14 +190,14 @@ enum PiggyBankPlanModel {
 }
 
 model PiggyBankPlan {
-  id             String             @id @default(cuid())
+  id             String               @id @default(cuid())
   piggyBankId    String
-  piggyBank      PiggyBank          @relation("Plans", fields: [piggyBankId], references: [id], onDelete: Cascade)
-  activeIn       PiggyBank?         @relation("ActivePlan")
+  piggyBank      PiggyBank            @relation("Plans", fields: [piggyBankId], references: [id], onDelete: Cascade)
+  activeIn       PiggyBank?           @relation("ActivePlan")
   model          PiggyBankPlanModel
   startMonth     String // AAAA-MM
   endDate        String // AAAA-MM-DD
-  monthlyCeiling Decimal?           @db.Decimal(10, 2)
+  monthlyCeiling Decimal?             @db.Decimal(10, 2)
   // Valor de cada mês em centavos, a partir de startMonth. Um Int não comporta
   // a maior meta aceita.
   amounts        BigInt[]
@@ -205,11 +206,30 @@ model PiggyBankPlan {
   strength       String?
   caution        String?
   // Só os da última geração, até um ser escolhido.
-  isSelectable   Boolean            @default(true)
+  isSelectable   Boolean              @default(true)
   chosenAt       DateTime?
-  createdAt      DateTime           @default(now())
+  createdAt      DateTime             @default(now())
+  entries        PiggyBankPlanEntry[]
 
   @@index([piggyBankId])
+}
+
+// O que aconteceu desde que o plano foi escolhido. Extras, faltas e os novos
+// valores dos meses são recalculados daqui, sem ficar salvos.
+model PiggyBankPlanEntry {
+  // Também é a ordem em que os movimentos foram registrados.
+  id            Int           @id @default(autoincrement())
+  planId        String
+  plan          PiggyBankPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  // Vazio em um mês confirmado sem guardar nada.
+  transactionId String?       @unique
+  transaction   Transaction?  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  // Mês confirmado (AAAA-MM). Vazio em um depósito extra.
+  month         String?
+  // Se a pessoa escolheu distribuir o que faltou no mês.
+  distributes   Boolean       @default(false)
+
+  @@unique([planId, month])
 }
 
 // Uma geração de planos com a IA. Fica à parte dos planos porque excluir um

@@ -9,8 +9,8 @@ import {
   toCents,
   toPlanGoal,
 } from "@finance-ai/shared";
+import ActivePlan from "./active-plan";
 import ChoosePlanButton from "./choose-plan-button";
-import DeletePlanButton from "./delete-plan-button";
 import GeneratePlansButton from "./generate-plans-button";
 import PlanCard from "./plan-card";
 
@@ -55,8 +55,9 @@ const PlanSection = ({ piggyBank, isGenerating }: PlanSectionProps) => {
         <h2 className="text-lg font-bold">Plano mensal</h2>
         {canGenerate && (
           <GeneratePlansButton
-            // Remonta ao gerar, para o formulário partir dos dados novos.
-            key={options[0]?.id}
+            // Remonta ao gerar, para o formulário partir dos dados novos, e ao
+            // chegar pelo "Refazer plano", para já abrir.
+            key={`${isGenerating}-${options[0]?.id}`}
             piggyBank={piggyBank}
             quota={planQuota}
             isRetry={options.length > 0}
@@ -64,11 +65,11 @@ const PlanSection = ({ piggyBank, isGenerating }: PlanSectionProps) => {
           />
         )}
       </div>
-      {activePlan && (
-        <PlanCard
-          plan={activePlan}
-          isWide
-          actions={!isArchived && <DeletePlanButton piggyBankId={id} />}
+      {activePlan?.tracking && (
+        <ActivePlan
+          piggyBankId={id}
+          plan={{ ...activePlan, tracking: activePlan.tracking }}
+          isArchived={isArchived}
         />
       )}
       {canGenerate && options.length === 0 && (

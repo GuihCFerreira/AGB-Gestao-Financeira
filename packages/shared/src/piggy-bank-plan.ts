@@ -10,6 +10,7 @@ import {
   toReferenceMonth,
 } from "./date";
 import { toCents } from "./money";
+import type { PiggyBankPlanTracking } from "./piggy-bank-progress";
 import { transactionFormSchema } from "./transaction";
 
 export const PiggyBankPlanModel = {
@@ -111,6 +112,8 @@ export interface PiggyBankPlan {
   /** Vazio quando os valores foram calculados sem a IA. */
   texts: PiggyBankPlanTexts | null;
   createdAt: string;
+  /** Só existe no plano ativo. */
+  tracking: PiggyBankPlanTracking | null;
 }
 
 export interface PiggyBankPlanTexts {

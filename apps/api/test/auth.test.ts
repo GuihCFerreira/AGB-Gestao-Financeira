@@ -38,6 +38,8 @@ it.each([
     "/piggy-banks/cm0000000000000000000000/plans/cm0000000000000000000000/choice",
   ],
   ["DELETE", "/piggy-banks/cm0000000000000000000000/plan"],
+  ["POST", "/piggy-banks/cm0000000000000000000000/plan/months"],
+  ["DELETE", "/piggy-banks/cm0000000000000000000000/plan/months/1"],
   ["GET", "/credit-cards"],
   ["POST", "/credit-cards"],
   ["PUT", "/credit-cards/cm0000000000000000000000"],
