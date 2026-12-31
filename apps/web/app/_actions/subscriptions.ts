@@ -23,8 +23,11 @@ const revalidateSubscriptions = () => {
 };
 
 export const createSubscription = async (params: SubscriptionForm) => {
-  await api.createSubscription(subscriptionFormSchema.parse(params));
+  const result = await returnConflict(() =>
+    api.createSubscription(subscriptionFormSchema.parse(params)),
+  );
   revalidateSubscriptions();
+  return result;
 };
 
 export const updateSubscription = async (

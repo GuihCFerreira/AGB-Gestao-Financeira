@@ -1,5 +1,7 @@
 import { cn } from "@/app/_lib/utils";
 import type { ReactNode } from "react";
+import { api } from "../_lib/api";
+import { CategoriesProvider } from "./categories-provider";
 import Navbar from "./navbar";
 
 interface PageShellProps {
@@ -8,7 +10,7 @@ interface PageShellProps {
 }
 
 /** Menu e área de conteúdo das páginas com login. */
-const PageShell = ({ children, className }: PageShellProps) => (
+const PageShell = async ({ children, className }: PageShellProps) => (
   <>
     <Navbar />
     {/* O espaço extra embaixo é o da barra de navegação do celular. */}
@@ -18,7 +20,9 @@ const PageShell = ({ children, className }: PageShellProps) => (
         className,
       )}
     >
-      {children}
+      <CategoriesProvider categories={await api.getCategories()}>
+        {children}
+      </CategoriesProvider>
     </main>
   </>
 );

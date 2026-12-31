@@ -39,7 +39,7 @@ it("repete o valor informado por parcela", () => {
 const purchase = {
   name: "TV",
   amount: 100,
-  category: "OTHER",
+  categoryId: "cm0000000000000000000000",
   creditCardId: "cm0000000000000000000000",
   date: "2026-12-10",
   installments: 3,

@@ -39,11 +39,12 @@ export const createReport = async ({
         { invoiceMonth: toReferenceMonth(period) },
       ],
     },
+    include: { category: true },
   });
   const transactionList = transactions
     .map(
       ({ date, type, amount, category, ...transaction }) =>
-        `${formatDate(date)}-${type}-R$${amount}-${category}-${getSituation(transaction)}`,
+        `${formatDate(date)}-${type}-R$${amount}-${category.name}-${getSituation(transaction)}`,
     )
     .join(";");
 

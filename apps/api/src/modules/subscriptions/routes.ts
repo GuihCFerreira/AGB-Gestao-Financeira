@@ -26,7 +26,7 @@ export const subscriptionRoutes: FastifyPluginAsync<AppContext> = async (
   app.get("/subscriptions", async ({ userId }): Promise<Subscription[]> => {
     const subscriptions = await db.subscription.findMany({
       where: { userId },
-      include: { creditCard: true },
+      include: { creditCard: true, category: true },
       // As ativas vêm primeiro.
       orderBy: [
         { canceledAt: { sort: "desc", nulls: "first" } },
@@ -43,7 +43,8 @@ export const subscriptionRoutes: FastifyPluginAsync<AppContext> = async (
       name: subscription.name,
       amount: subscription.amount.toNumber(),
       day: subscription.day,
-      category: subscription.category,
+      categoryId: subscription.categoryId,
+      categoryName: subscription.category.name,
       chargeToCreditCard: subscription.chargeToCreditCard,
       creditCardId: subscription.creditCardId,
       endDate: subscription.endDate,

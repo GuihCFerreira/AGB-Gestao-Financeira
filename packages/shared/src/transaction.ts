@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { categoryIdSchema, CategoryRole } from "./category";
 import { getToday, toDateString } from "./date";
 
 // Espelham os enums do schema do Prisma (apps/api/prisma/schema.prisma).
@@ -9,21 +10,6 @@ export const TransactionType = {
 } as const;
 export type TransactionType =
   (typeof TransactionType)[keyof typeof TransactionType];
-
-export const TransactionCategory = {
-  HOUSING: "HOUSING",
-  TRANSPORTATION: "TRANSPORTATION",
-  FOOD: "FOOD",
-  ENTERTAINMENT: "ENTERTAINMENT",
-  HEALTH: "HEALTH",
-  UTILITY: "UTILITY",
-  SALARY: "SALARY",
-  REIMBURSEMENT: "REIMBURSEMENT",
-  EDUCATION: "EDUCATION",
-  OTHER: "OTHER",
-} as const;
-export type TransactionCategory =
-  (typeof TransactionCategory)[keyof typeof TransactionCategory];
 
 export const TransactionPaymentMethod = {
   CREDIT_CARD: "CREDIT_CARD",
@@ -39,15 +25,12 @@ export type TransactionPaymentMethod =
 
 /** Reembolso é dinheiro que volta, então só vale para depósitos. */
 export const isCategoryAllowed = (
-  category: TransactionCategory,
+  { role }: { role: CategoryRole | null },
   type: TransactionType,
-) =>
-  category !== TransactionCategory.REIMBURSEMENT ||
-  type === TransactionType.DEPOSIT;
+) => role !== CategoryRole.REIMBURSEMENT || type === TransactionType.DEPOSIT;
 
-const categoryError = { error: "Essa categoria só vale para depósitos." };
-
-const transactionSchema = z.object({
+/** Validação do formulário no frontend, onde a data é um `Date`. */
+export const transactionFormSchema = z.object({
   name: z
     .string()
     .trim()
@@ -58,9 +41,7 @@ const transactionSchema = z.object({
     .positive({ error: "O valor deve ser positivo." })
     .max(99_999_999.99, { error: "O valor é alto demais." }),
   type: z.enum(TransactionType, { error: "O tipo é obrigatório." }),
-  category: z.enum(TransactionCategory, {
-    error: "A categoria é obrigatória.",
-  }),
+  categoryId: categoryIdSchema,
   paymentMethod: z.enum(TransactionPaymentMethod, {
     error: "O método de pagamento é obrigatório.",
   }),
@@ -69,34 +50,20 @@ const transactionSchema = z.object({
   isSettled: z.boolean(),
 });
 
-const hasAllowedCategory = ({
-  category,
-  type,
-}: Pick<z.infer<typeof transactionSchema>, "category" | "type">) =>
-  isCategoryAllowed(category, type);
-
-/** Validação do formulário no frontend, onde a data é um `Date`. */
-export const transactionFormSchema = transactionSchema.refine(
-  hasAllowedCategory,
-  { ...categoryError, path: ["category"] },
-);
 export type TransactionForm = z.infer<typeof transactionFormSchema>;
 
 /** Validação do corpo da requisição na API, onde a data chega como ISO 8601. */
-export const transactionBodySchema = transactionSchema
-  .extend({ date: z.iso.datetime().transform((value) => new Date(value)) })
-  .refine(hasAllowedCategory, { ...categoryError, path: ["category"] });
+export const transactionBodySchema = transactionFormSchema.extend({
+  date: z.iso.datetime().transform((value) => new Date(value)),
+});
 export type TransactionBody = z.infer<typeof transactionBodySchema>;
 
 /** Campos em comum das compras no cartão e das assinaturas. */
-export const expenseFieldsSchema = transactionSchema
-  .pick({ name: true, amount: true })
-  .extend({
-    category: transactionSchema.shape.category.refine(
-      (category) => isCategoryAllowed(category, TransactionType.EXPENSE),
-      categoryError,
-    ),
-  });
+export const expenseFieldsSchema = transactionFormSchema.pick({
+  name: true,
+  amount: true,
+  categoryId: true,
+});
 
 export const transactionIdSchema = z.cuid();
 
@@ -128,7 +95,8 @@ export interface Transaction {
   name: string;
   type: TransactionType;
   amount: number;
-  category: TransactionCategory;
+  categoryId: string;
+  categoryName: string;
   paymentMethod: TransactionPaymentMethod;
   date: string;
   /** Se já foi paga. Depósitos e investimentos nunca ficam em aberto. */

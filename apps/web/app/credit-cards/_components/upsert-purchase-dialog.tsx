@@ -1,4 +1,6 @@
 import { createPurchase, updatePurchase } from "@/app/_actions/credit-cards";
+import { useDefaultCategoryId } from "@/app/_components/categories-provider";
+import { CategoryField } from "@/app/_components/category-field";
 import { CreditCardField } from "@/app/_components/credit-card-field";
 import { MoneyInput } from "@/app/_components/money-input";
 import ScopeDialog from "@/app/_components/scope-dialog";
@@ -22,15 +24,8 @@ import {
   FormMessage,
 } from "@/app/_components/ui/form";
 import { Input } from "@/app/_components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/app/_components/ui/select";
 import { Switch } from "@/app/_components/ui/switch";
-import { EXPENSE_CATEGORY_OPTIONS } from "@/app/_constants/transactions";
+import { runAction } from "@/app/_utils/run-action";
 import {
   type CreditCard,
   getToday,
@@ -41,7 +36,7 @@ import {
   type PurchaseForm as PurchaseFormValues,
   purchaseFormSchema,
   PurchaseScope,
-  TransactionCategory,
+  TransactionType,
 } from "@finance-ai/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
@@ -81,13 +76,14 @@ const PurchaseForm = ({
   const [pendingUpdate, setPendingUpdate] = useState<PurchaseFormValues | null>(
     null,
   );
+  const defaultCategoryId = useDefaultCategoryId();
   const form = useForm<PurchaseFormValues>({
     resolver: zodResolver(purchaseFormSchema),
     defaultValues: {
       name: item?.name ?? "",
       amount: purchase?.totalAmount,
       amountType: PurchaseAmountType.TOTAL,
-      category: item?.category ?? TransactionCategory.OTHER,
+      categoryId: item?.categoryId ?? defaultCategoryId,
       creditCardId,
       date: purchase?.date ?? getToday(),
       installments: purchase?.installments ?? 1,
@@ -121,14 +117,11 @@ const PurchaseForm = ({
       else await saveUpdate(data, PurchaseScope.ALL);
       return;
     }
-    try {
-      await createPurchase(data);
-      setIsOpen(false);
-      toast.success("Compra adicionada com sucesso!");
-    } catch (error) {
-      console.error(error);
-      toast.error("Erro ao salvar compra.");
-    }
+    const isSaved = await runAction(() => createPurchase(data), {
+      success: "Compra adicionada com sucesso!",
+      error: "Erro ao salvar compra.",
+    });
+    if (isSaved) setIsOpen(false);
   };
 
   return (
@@ -248,32 +241,9 @@ const PurchaseForm = ({
               : ""
           }
         >
-          <FormField
+          <CategoryField
             control={form.control}
-            name="category"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Categoria</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione a categoria..." />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {EXPENSE_CATEGORY_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
+            type={TransactionType.EXPENSE}
           />
           {creditCards.length > 1 && (
             <CreditCardField

@@ -15,7 +15,14 @@ import {
   it,
   vi,
 } from "vitest";
-import { asUser, createTestApp, db, resetDatabase } from "./helpers";
+import {
+  asUser,
+  createTestApp,
+  db,
+  resetDatabase,
+  getCategoryId,
+  withCategory,
+} from "./helpers";
 
 const app = createTestApp();
 const USER_ID = "user_alice";
@@ -48,7 +55,7 @@ const createCard = (name = "Nubank") =>
 const purchase = {
   name: "Mercado",
   amount: 1000,
-  category: "FOOD",
+  categoryId: getCategoryId("FOOD"),
   date: "2026-06-10",
   installments: 1,
   amountType: "TOTAL",
@@ -59,7 +66,7 @@ const subscription = {
   name: "Claude",
   amount: 100,
   day: 10,
-  category: "EDUCATION",
+  categoryId: getCategoryId("EDUCATION"),
   chargeToCreditCard: true,
   endDate: null,
 };
@@ -70,7 +77,7 @@ const createTransaction = (overrides: object = {}) =>
     name: "Salário",
     amount: 5000,
     type: "DEPOSIT",
-    category: "SALARY",
+    categoryId: getCategoryId("SALARY"),
     paymentMethod: "PIX",
     date: "2026-06-05T12:00:00.000Z",
     isSettled: true,
@@ -115,7 +122,10 @@ describe("pagamento da fatura", () => {
   it("cada parcial gera um pago e mantém um único em aberto", async () => {
     const card = await createCard();
     await createPurchase(card, { amount: 600 });
-    await createPurchase(card, { amount: 400, category: "HEALTH" });
+    await createPurchase(card, {
+      amount: 400,
+      categoryId: getCategoryId("HEALTH"),
+    });
     expect(await getEntries()).toEqual(["PENDING 1000"]);
 
     expect(await pay(card, 200)).toBe(201);
@@ -226,8 +236,12 @@ describe("pagamento da fatura", () => {
     expect(before).toEqual({
       expensesTotal: 600,
       totalExpensePerCategory: [
-        { category: "FOOD", totalAmount: 500, percentageOfTotal: 83 },
-        { category: "EDUCATION", totalAmount: 100, percentageOfTotal: 17 },
+        { ...withCategory("FOOD"), totalAmount: 500, percentageOfTotal: 83 },
+        {
+          ...withCategory("EDUCATION"),
+          totalAmount: 100,
+          percentageOfTotal: 17,
+        },
       ],
     });
     await pay(card, 200);
@@ -455,7 +469,7 @@ describe("saldos", () => {
     const rent = await createTransaction({
       name: "Aluguel",
       type: "EXPENSE",
-      category: "HOUSING",
+      categoryId: getCategoryId("HOUSING"),
       amount: 1500,
       isSettled: false,
     });
@@ -477,7 +491,7 @@ describe("saldos", () => {
     await createTransaction({
       name: "Aluguel",
       type: "EXPENSE",
-      category: "HOUSING",
+      categoryId: getCategoryId("HOUSING"),
       amount: 1500,
       date: "2026-07-05T12:00:00.000Z",
       isSettled: false,
@@ -499,7 +513,7 @@ describe("saldos", () => {
   it("uma despesa paga adiantada sai do real quando é marcada", async () => {
     await createTransaction({
       type: "EXPENSE",
-      category: "HOUSING",
+      categoryId: getCategoryId("HOUSING"),
       date: "2026-07-05T12:00:00.000Z",
     });
     expect(await getBalances("05")).toEqual([0, 0]);

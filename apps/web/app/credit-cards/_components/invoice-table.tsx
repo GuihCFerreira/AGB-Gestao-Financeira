@@ -3,7 +3,6 @@
 import DataCard from "@/app/_components/data-card";
 import PlannedBadge from "@/app/_components/planned-badge";
 import FilterableTable from "@/app/_components/filterable-table";
-import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import {
   type CreditCard,
@@ -33,7 +32,7 @@ const InvoiceTable = ({ items, creditCards }: InvoiceTableProps) => {
           value={formatCurrency(item.amount)}
           details={[
             formatDate(item.date),
-            TRANSACTION_CATEGORY_LABELS[item.category],
+            item.categoryName,
             getInvoiceItemType(item),
           ]}
           status={item.isForecast && <PlannedBadge />}

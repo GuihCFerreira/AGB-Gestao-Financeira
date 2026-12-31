@@ -6,7 +6,7 @@ import {
   getPreviousReferenceMonth,
   startOfDay,
 } from "./date";
-import { type TransactionCategory, expenseFieldsSchema } from "./transaction";
+import { expenseFieldsSchema } from "./transaction";
 
 export const subscriptionFormSchema = expenseFieldsSchema.extend({
   day: daySchema,
@@ -65,7 +65,8 @@ export interface Subscription {
   name: string;
   amount: number;
   day: number;
-  category: TransactionCategory;
+  categoryId: string;
+  categoryName: string;
   chargeToCreditCard: boolean;
   creditCardId: string | null;
   /** Último dia em que pode haver cobrança (`AAAA-MM-DD`), se houver fim. */

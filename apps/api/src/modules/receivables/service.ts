@@ -1,4 +1,5 @@
 import {
+  CategoryRole,
   type Receivable,
   isRoundingLeftover,
   ReceivableDepositMode,
@@ -9,7 +10,6 @@ import {
   ReceivableSplit,
   splitReceivable,
   startOfDay,
-  TransactionCategory,
   TransactionPaymentMethod,
   TransactionType,
 } from "@finance-ai/shared";
@@ -295,12 +295,15 @@ const createDeposit = async (
     .map(({ paidOn }) => paidOn!)
     .sort()
     .at(-1)!;
+  const category = await tx.category.findUniqueOrThrow({
+    where: { userId_role: { userId, role: CategoryRole.REIMBURSEMENT } },
+  });
   const { id } = await tx.transaction.create({
     data: {
       userId,
       name,
       type: TransactionType.DEPOSIT,
-      category: TransactionCategory.REIMBURSEMENT,
+      categoryId: category.id,
       paymentMethod: TransactionPaymentMethod.PIX,
       amount: people.reduce(
         (sum, { amount }) => sum.add(amount),

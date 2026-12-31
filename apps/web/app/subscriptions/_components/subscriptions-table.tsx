@@ -2,7 +2,6 @@
 
 import DataCard from "@/app/_components/data-card";
 import { DataTable } from "@/app/_components/ui/data-table";
-import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import {
   type CreditCard,
@@ -41,7 +40,7 @@ const SubscriptionsTable = ({
             details={[
               `Todo dia ${subscription.day}`,
               lastChargeDate && `Até ${formatDate(lastChargeDate)}`,
-              TRANSACTION_CATEGORY_LABELS[subscription.category],
+              subscription.categoryName,
               getChargeMethod(subscription, creditCards),
             ]}
             status={<SubscriptionStatus subscription={subscription} />}

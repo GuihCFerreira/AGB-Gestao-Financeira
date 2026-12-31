@@ -149,6 +149,7 @@ export const deleteCreditCard = (
   });
 
 const invoiceTransactionInclude = {
+  category: true,
   purchase: {
     include: { transactions: { select: { amount: true, invoiceMonth: true } } },
   },
@@ -239,7 +240,8 @@ export const getInvoice = async (
       id: item.id,
       name: item.name,
       amount: item.amount.toNumber(),
-      category: item.category,
+      categoryId: item.categoryId,
+      categoryName: item.category.name,
       date: item.date.toISOString(),
       isForecast: item.isForecast,
       purchase: item.purchase,

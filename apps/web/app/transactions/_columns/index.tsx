@@ -4,7 +4,6 @@ import { formatDate, Transaction } from "@finance-ai/shared";
 import { ColumnDef } from "@tanstack/react-table";
 import TransactionTypeBadge from "../_components/type-badge";
 import {
-  TRANSACTION_CATEGORY_LABELS,
   TRANSACTION_PAYMENT_METHOD_LABELS,
   TRANSACTION_TYPE_LABELS,
 } from "@/app/_constants/transactions";
@@ -28,8 +27,7 @@ export const transactionColumns: ColumnDef<Transaction>[] = [
     ),
   },
   {
-    id: "category",
-    accessorFn: ({ category }) => TRANSACTION_CATEGORY_LABELS[category],
+    accessorKey: "categoryName",
     header: "Categoria",
   },
   {

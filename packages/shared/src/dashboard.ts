@@ -1,13 +1,10 @@
-import type {
-  TransactionCategory,
-  TransactionPaymentMethod,
-  TransactionType,
-} from "./transaction";
+import type { TransactionPaymentMethod, TransactionType } from "./transaction";
 
 export type TransactionPercentagePerType = Record<TransactionType, number>;
 
 export interface TotalExpensePerCategory {
-  category: TransactionCategory;
+  categoryId: string;
+  categoryName: string;
   totalAmount: number;
   percentageOfTotal: number;
 }

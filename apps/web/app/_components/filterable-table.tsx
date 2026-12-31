@@ -1,6 +1,6 @@
 "use client";
 
-import { isBetweenDays, type TransactionCategory } from "@finance-ai/shared";
+import { isBetweenDays } from "@finance-ai/shared";
 import { type ComponentProps, useMemo } from "react";
 import { ALL, useTableFilters } from "./table-filters";
 import { DataTable } from "./ui/data-table";
@@ -20,9 +20,7 @@ interface FilterableTableProps<TData> extends Omit<
  * Tabela que segue o `TableFilters` da página e começa pelos itens mais
  * recentes. As colunas precisam ter uma com o id `date`.
  */
-const FilterableTable = <
-  TData extends { date: string; category: TransactionCategory },
->({
+const FilterableTable = <TData extends { date: string; categoryId: string }>({
   data,
   getType,
   getStatus,
@@ -35,7 +33,7 @@ const FilterableTable = <
       data.filter(
         (item) =>
           (filters.type === ALL || getType(item) === filters.type) &&
-          (filters.category === ALL || item.category === filters.category) &&
+          (filters.category === ALL || item.categoryId === filters.category) &&
           (filters.status === ALL || getStatus?.(item) === filters.status) &&
           isBetweenDays(item.date, filters.from, filters.to),
       ),

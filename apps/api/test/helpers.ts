@@ -1,4 +1,5 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
+import { CategoryRole } from "@finance-ai/shared";
 import { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/app";
 import { parseEnv } from "../src/env";
@@ -72,6 +73,29 @@ export const asUser = (userId: string) => ({
   authorization: `Bearer ${createToken(userId)}`,
 });
 
+const TEST_CATEGORIES = {
+  EDUCATION: { name: "Educação", role: null },
+  ENTERTAINMENT: { name: "Entretenimento", role: null },
+  FOOD: { name: "Alimentação", role: null },
+  HEALTH: { name: "Saúde", role: null },
+  HOUSING: { name: "Moradia", role: null },
+  OTHER: { name: "Outros", role: CategoryRole.DEFAULT },
+  REIMBURSEMENT: { name: "Reembolso", role: CategoryRole.REIMBURSEMENT },
+  SALARY: { name: "Salário", role: null },
+  TRANSPORTATION: { name: "Transporte", role: null },
+};
+type CategoryKey = keyof typeof TEST_CATEGORIES;
+
+/** Id previsível de uma categoria de teste, no formato de um cuid. */
+export const getCategoryId = (key: CategoryKey, userId = "user_alice") =>
+  `c${userId}${key}`.replaceAll("_", "").toLowerCase();
+
+/** Categoria como aparece nas respostas. */
+export const withCategory = (key: CategoryKey) => ({
+  categoryId: getCategoryId(key),
+  categoryName: TEST_CATEGORIES[key].name,
+});
+
 export const resetDatabase = () =>
   db.$transaction([
     db.receivable.deleteMany(),
@@ -81,4 +105,14 @@ export const resetDatabase = () =>
     db.subscription.deleteMany(),
     db.creditCard.deleteMany(),
     db.aiReport.deleteMany(),
+    db.category.deleteMany(),
+    db.category.createMany({
+      data: ["user_alice", "user_bob"].flatMap((userId) =>
+        Object.entries(TEST_CATEGORIES).map(([key, category]) => ({
+          ...category,
+          id: getCategoryId(key as CategoryKey, userId),
+          userId,
+        })),
+      ),
+    }),
   ]);

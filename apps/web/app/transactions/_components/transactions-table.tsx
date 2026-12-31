@@ -2,10 +2,7 @@
 
 import DataCard from "@/app/_components/data-card";
 import FilterableTable from "@/app/_components/filterable-table";
-import {
-  TRANSACTION_CATEGORY_LABELS,
-  TRANSACTION_PAYMENT_METHOD_LABELS,
-} from "@/app/_constants/transactions";
+import { TRANSACTION_PAYMENT_METHOD_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import { formatDate, type Transaction } from "@finance-ai/shared";
 import { transactionColumns } from "../_columns";
@@ -33,7 +30,7 @@ const TransactionsTable = ({ transactions }: TransactionsTableProps) => (
         value={formatCurrency(transaction.amount)}
         details={[
           formatDate(transaction.date, "short"),
-          TRANSACTION_CATEGORY_LABELS[transaction.category],
+          transaction.categoryName,
           TRANSACTION_PAYMENT_METHOD_LABELS[transaction.paymentMethod],
         ]}
         status={

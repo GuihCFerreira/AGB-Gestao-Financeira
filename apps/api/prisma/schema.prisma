@@ -12,7 +12,8 @@ model Transaction {
   name          String
   type          TransactionType
   amount        Decimal                  @db.Decimal(10, 2)
-  category      TransactionCategory
+  categoryId    String
+  category      Category                 @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   paymentMethod TransactionPaymentMethod
   date          DateTime
   createdAt     DateTime                 @default(now())
@@ -46,6 +47,23 @@ model Transaction {
   @@unique([purchaseId, installment])
   @@index([userId, date])
   @@index([creditCardId, invoiceMonth])
+  @@index([categoryId])
+}
+
+// Cada pessoa tem as suas. As iniciais são criadas no primeiro acesso.
+model Category {
+  id            String         @id @default(cuid())
+  userId        String
+  name          String
+  // Preenchido só nas que o sistema usa por conta própria.
+  role          CategoryRole?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  transactions  Transaction[]
+  subscriptions Subscription[]
+
+  @@unique([userId, name])
+  @@unique([userId, role])
 }
 
 model CreditCard {
@@ -139,32 +157,34 @@ model ReceivablePerson {
 }
 
 model Subscription {
-  id                 String              @id @default(cuid())
+  id                 String        @id @default(cuid())
   userId             String
   name               String
-  amount             Decimal             @db.Decimal(10, 2)
+  amount             Decimal       @db.Decimal(10, 2)
   day                Int
-  category           TransactionCategory
+  categoryId         String
+  category           Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   chargeToCreditCard Boolean
   // Só falta, com chargeToCreditCard, enquanto não há nenhum cartão.
   creditCardId       String?
-  creditCard         CreditCard?         @relation(fields: [creditCardId], references: [id])
+  creditCard         CreditCard?   @relation(fields: [creditCardId], references: [id])
   // Último dia (AAAA-MM-DD) em que pode haver cobrança.
   endDate            String?
   canceledAt         DateTime?
   // Primeiro mês (AAAA-MM) ainda sem lançamento gerado.
   nextMonth          String
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
   transactions       Transaction[]
 
   @@index([userId])
+  @@index([categoryId])
 }
 
 model AiReport {
-  id        String   @id @default(cuid())
-  userId    String
-  createdAt DateTime @default(now())
+  id             String    @id @default(cuid())
+  userId         String
+  createdAt      DateTime  @default(now())
   // Quando foi pedido o primeiro relatório do ciclo de 24h em que este entrou.
   // Vazio nos anteriores a essa regra, que não contam na cota.
   cycleStartedAt DateTime?
@@ -183,17 +203,9 @@ enum TransactionType {
   INVESTMENT
 }
 
-enum TransactionCategory {
-  HOUSING
-  TRANSPORTATION
-  FOOD
-  ENTERTAINMENT
-  HEALTH
-  UTILITY
-  SALARY
+enum CategoryRole {
+  DEFAULT // Já vem escolhida nos formulários
   REIMBURSEMENT // Só em depósitos
-  EDUCATION
-  OTHER
 }
 
 enum TransactionPaymentMethod {

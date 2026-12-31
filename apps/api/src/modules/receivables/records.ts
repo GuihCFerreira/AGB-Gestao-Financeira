@@ -32,7 +32,6 @@ export const toTransactionExpense = (
   id: transaction.id,
   name: transaction.name,
   amount: transaction.amount.toNumber(),
-  category: transaction.category,
   date: transaction.date.toISOString(),
   installments: 1,
 });
@@ -48,7 +47,6 @@ export const toPurchaseExpense = ({
   // Uma compra sem parcelas é sempre excluída.
   name: transactions[0]!.name,
   amount: sumAmounts(transactions).toNumber(),
-  category: transactions[0]!.category,
   date: transactions[0]!.date.toISOString(),
   installments: transactions.length,
 });

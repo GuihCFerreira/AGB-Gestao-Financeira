@@ -14,7 +14,14 @@ import {
   vi,
 } from "vitest";
 import { generateTransactions } from "../src/modules/subscriptions/service";
-import { asUser, createTestApp, db, resetDatabase } from "./helpers";
+import {
+  asUser,
+  createTestApp,
+  db,
+  resetDatabase,
+  getCategoryId,
+  withCategory,
+} from "./helpers";
 
 const app = createTestApp();
 const USER_ID = "user_alice";
@@ -24,7 +31,7 @@ const claude = {
   name: "Claude",
   amount: 110,
   day: 10,
-  category: "EDUCATION",
+  categoryId: getCategoryId("EDUCATION"),
   chargeToCreditCard: true,
   creditCardId: null,
   endDate: null as string | null,
@@ -107,8 +114,16 @@ describe("geração mensal", () => {
     expect(
       await db.transaction.findMany({ orderBy: { date: "asc" } }),
     ).toMatchObject([
-      { type: "EXPENSE", category: "EDUCATION", paymentMethod: "CREDIT_CARD" },
-      { type: "EXPENSE", category: "EDUCATION", paymentMethod: "OTHER" },
+      {
+        type: "EXPENSE",
+        categoryId: getCategoryId("EDUCATION"),
+        paymentMethod: "CREDIT_CARD",
+      },
+      {
+        type: "EXPENSE",
+        categoryId: getCategoryId("EDUCATION"),
+        paymentMethod: "OTHER",
+      },
     ]);
   });
 
@@ -158,7 +173,11 @@ describe("geração mensal", () => {
 
   it("mostra os próximos meses como previsão, sem gravar", async () => {
     await create();
-    await create({ name: "Academia", amount: 90, category: "HEALTH" });
+    await create({
+      name: "Academia",
+      amount: 90,
+      categoryId: getCategoryId("HEALTH"),
+    });
     const canceled = await create({ name: "Cancelada", amount: 999 });
     await cancel(canceled, CURRENT_AND_NEXT);
 
@@ -171,8 +190,12 @@ describe("geração mensal", () => {
       expensesTotal: 200,
       pendingExpensesTotal: 200,
       totalExpensePerCategory: [
-        { category: "EDUCATION", totalAmount: 110, percentageOfTotal: 55 },
-        { category: "HEALTH", totalAmount: 90, percentageOfTotal: 45 },
+        {
+          ...withCategory("EDUCATION"),
+          totalAmount: 110,
+          percentageOfTotal: 55,
+        },
+        { ...withCategory("HEALTH"), totalAmount: 90, percentageOfTotal: 45 },
       ],
     });
     expect(dashboard.entries.map(({ status }) => status)).toEqual([
@@ -213,12 +236,14 @@ describe("edição", () => {
     [CURRENT, ["EDUCATION", "OTHER", "EDUCATION"]],
     [CURRENT_AND_NEXT, ["EDUCATION", "OTHER", "OTHER"]],
     [NEXT, ["EDUCATION", "EDUCATION", "OTHER"]],
-  ])("a categoria segue o alcance %s", async (scope, categories) => {
+  ] as const)("a categoria segue o alcance %s", async (scope, categories) => {
     const id = await createInMayAndOpenInJune();
-    await update(id, scope, { ...claude, category: "OTHER" });
+    await update(id, scope, { ...claude, categoryId: getCategoryId("OTHER") });
     await openInJuly();
     const entries = await db.transaction.findMany({ orderBy: { date: "asc" } });
-    expect(entries.map(({ category }) => category)).toEqual(categories);
+    expect(entries.map(({ categoryId }) => categoryId)).toEqual(
+      categories.map((key) => getCategoryId(key)),
+    );
   });
 
   it("não altera um mês passado que ainda não tinha sido gerado", async () => {
@@ -390,7 +415,7 @@ it.each([
   { day: 0 },
   { day: 32 },
   { day: 1.5 },
-  { category: "X" },
+  { categoryId: "X" },
   { chargeToCreditCard: "sim" },
   { endDate: "30/06/2026" },
 ])("rejeita %j", async (overrides) => {

@@ -1,10 +1,5 @@
 import { expect, it } from "vitest";
-import { subscriptionFormSchema } from "./subscription";
-import {
-  getSettledOn,
-  isCategoryAllowed,
-  transactionFormSchema,
-} from "./transaction";
+import { getSettledOn, isCategoryAllowed } from "./transaction";
 
 const now = new Date("2026-06-15T12:00:00Z");
 
@@ -40,24 +35,10 @@ it.each([
 );
 
 it("reembolso só vale para depósitos", () => {
-  expect(isCategoryAllowed("REIMBURSEMENT", "DEPOSIT")).toBe(true);
-  expect(isCategoryAllowed("REIMBURSEMENT", "EXPENSE")).toBe(false);
-  expect(isCategoryAllowed("REIMBURSEMENT", "INVESTMENT")).toBe(false);
-  expect(isCategoryAllowed("SALARY", "EXPENSE")).toBe(true);
-
-  const transaction = {
-    name: "Farmácia",
-    amount: 50,
-    category: "REIMBURSEMENT",
-    paymentMethod: "PIX",
-    date: now,
-    isSettled: false,
-  };
-  const isValid = (type: string) =>
-    transactionFormSchema.safeParse({ ...transaction, type }).success;
-  expect(isValid("DEPOSIT")).toBe(true);
-  expect(isValid("EXPENSE")).toBe(false);
-  expect(
-    subscriptionFormSchema.shape.category.safeParse("REIMBURSEMENT").success,
-  ).toBe(false);
+  const reimbursement = { role: "REIMBURSEMENT" } as const;
+  expect(isCategoryAllowed(reimbursement, "DEPOSIT")).toBe(true);
+  expect(isCategoryAllowed(reimbursement, "EXPENSE")).toBe(false);
+  expect(isCategoryAllowed(reimbursement, "INVESTMENT")).toBe(false);
+  expect(isCategoryAllowed({ role: "DEFAULT" }, "EXPENSE")).toBe(true);
+  expect(isCategoryAllowed({ role: null }, "INVESTMENT")).toBe(true);
 });

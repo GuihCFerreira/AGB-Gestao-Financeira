@@ -8,7 +8,6 @@ import {
   type Period,
   startOfDay,
   toReferenceMonth,
-  TransactionCategory,
   TransactionPaymentMethod,
   TransactionType,
 } from "@finance-ai/shared";
@@ -179,10 +178,12 @@ export const getDashboard = async (
     getForecastUntil(db, userId, month),
     db.transaction.findMany({
       where: { userId, creditCardId: null, date: getMonthDateRange(period) },
+      include: { category: true },
       orderBy: { date: "desc" },
     }),
     db.transaction.findMany({
       where: { userId, creditCardId: { not: null }, invoiceMonth: month },
+      include: { category: true },
     }),
   ]);
   const monthForecast = forecast.filter((item) => item.month === month);
@@ -245,6 +246,9 @@ export const getDashboard = async (
       amount: new Prisma.Decimal(myShares.get(id) ?? amount),
     }));
   const categoriesTotal = sumAmounts(expenses).toNumber();
+  const categories = new Map(
+    expenses.map(({ category }) => [category.id, category.name]),
+  );
 
   return {
     ...totals,
@@ -255,13 +259,14 @@ export const getDashboard = async (
       EXPENSE: getPercentage(expensesTotal, allTypesTotal),
       INVESTMENT: getPercentage(investmentsTotal, allTypesTotal),
     },
-    totalExpensePerCategory: Object.values(TransactionCategory)
-      .map((category) => {
+    totalExpensePerCategory: [...categories]
+      .map(([categoryId, categoryName]) => {
         const totalAmount = sumAmounts(
-          expenses.filter((item) => item.category === category),
+          expenses.filter(({ category }) => category.id === categoryId),
         ).toNumber();
         return {
-          category,
+          categoryId,
+          categoryName,
           totalAmount,
           percentageOfTotal: getPercentage(totalAmount, categoriesTotal),
         };

@@ -2,6 +2,7 @@ import type { Transaction } from "@finance-ai/shared";
 import type { Prisma } from "@prisma/client";
 
 export const transactionInclude = {
+  category: true,
   reimbursedPeople: { select: { receivableId: true }, take: 1 },
 } satisfies Prisma.TransactionInclude;
 
@@ -14,7 +15,8 @@ export const serializeTransaction = (
   name: transaction.name,
   type: transaction.type,
   amount: transaction.amount.toNumber(),
-  category: transaction.category,
+  categoryId: transaction.categoryId,
+  categoryName: transaction.category.name,
   paymentMethod: transaction.paymentMethod,
   date: transaction.date.toISOString(),
   isSettled: transaction.settledOn !== null,

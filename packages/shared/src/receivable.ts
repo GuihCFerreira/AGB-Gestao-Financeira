@@ -2,11 +2,7 @@ import { z } from "zod";
 import { pastDateSchema } from "./date";
 import { sumMoney, toCents } from "./money";
 import { purchaseIdSchema } from "./purchase";
-import {
-  type TransactionCategory,
-  transactionFormSchema,
-  transactionIdSchema,
-} from "./transaction";
+import { transactionFormSchema, transactionIdSchema } from "./transaction";
 
 /** Como o valor da conta é dividido entre as pessoas. */
 export const ReceivableSplit = {
@@ -248,7 +244,6 @@ export interface ReceivableExpense {
   name: string;
   /** Na compra parcelada, a soma das parcelas. */
   amount: number;
-  category: TransactionCategory;
   date: string;
   installments: number;
 }

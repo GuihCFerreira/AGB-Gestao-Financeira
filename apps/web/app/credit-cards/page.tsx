@@ -1,5 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
-import { getOpenInvoiceMonth, referenceMonthSchema } from "@finance-ai/shared";
+import {
+  getOpenInvoiceMonth,
+  referenceMonthSchema,
+  TransactionType,
+} from "@finance-ai/shared";
 import { redirect } from "next/navigation";
 import PageShell from "../_components/page-shell";
 import {
@@ -12,7 +16,6 @@ import {
 import TableFilters, {
   TableFiltersProvider,
 } from "../_components/table-filters";
-import { EXPENSE_CATEGORY_OPTIONS } from "../_constants/transactions";
 import { api } from "../_lib/api";
 import AddPurchaseButton from "./_components/add-purchase-button";
 import CreditCardDialog from "./_components/credit-card-dialog";
@@ -83,7 +86,7 @@ const CreditCardsPage = async ({ searchParams }: CreditCardsPageProps) => {
           </div>
           <TableFilters
             typeOptions={INVOICE_ITEM_KIND_OPTIONS}
-            categoryOptions={EXPENSE_CATEGORY_OPTIONS}
+            itemType={TransactionType.EXPENSE}
           />
           <div className="flex flex-wrap items-center gap-3 max-lg:w-full max-sm:[&>button]:flex-1">
             {creditCards.length > 1 && (

@@ -1,5 +1,6 @@
 "use client";
 
+import type { TransactionType } from "@finance-ai/shared";
 import { ChevronDownIcon, ListFilterIcon, XIcon } from "lucide-react";
 import {
   createContext,
@@ -10,6 +11,7 @@ import {
   useId,
   useState,
 } from "react";
+import { useCategoryOptions } from "./categories-provider";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -113,17 +115,19 @@ const FilterDate = ({ label, value, onChange }: FilterDateProps) => {
 
 interface TableFiltersProps {
   typeOptions: Option[];
-  categoryOptions: Option[];
+  /** Tipo dos itens da tabela, se for um só, para limitar as categorias. */
+  itemType?: TransactionType;
   /** Sem as opções, o filtro por situação não aparece. */
   statusOptions?: Option[];
 }
 
 const TableFilters = ({
   typeOptions,
-  categoryOptions,
+  itemType,
   statusOptions,
 }: TableFiltersProps) => {
   const { filters, setFilters } = useTableFilters();
+  const categoryOptions = useCategoryOptions(itemType);
   const activeCount = Object.keys(NO_FILTERS).filter(
     (key) => filters[key as keyof Filters] !== NO_FILTERS[key as keyof Filters],
   ).length;

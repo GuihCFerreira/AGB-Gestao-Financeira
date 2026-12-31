@@ -11,6 +11,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import type { AppContext } from "../../app";
 import { HttpError } from "../../lib/errors";
+import { assertCategory } from "../categories/service";
 import {
   assertExpenseIsNotLinked,
   changeExpense,
@@ -60,6 +61,7 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
 
   app.post("/transactions", async (request, reply) => {
     const { isSettled, ...data } = transactionBodySchema.parse(request.body);
+    await assertCategory(db, request.userId, data.categoryId, data.type);
     const transaction = await db.transaction.create({
       data: {
         ...data,
@@ -80,6 +82,7 @@ export const transactionRoutes: FastifyPluginAsync<AppContext> = async (
     const { isSettled, ...data } = transactionBodySchema.parse(request.body);
     await db.$transaction(async (tx) => {
       const previous = await getEditableTransaction(tx, id, userId);
+      await assertCategory(tx, userId, data.categoryId, data.type);
       const link = { type: ReceivableExpenseType.TRANSACTION, id };
       if (data.type !== TransactionType.EXPENSE) {
         await assertExpenseIsNotLinked(tx, link);

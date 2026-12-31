@@ -16,7 +16,13 @@ import {
   it,
   vi,
 } from "vitest";
-import { asUser, createTestApp, db, resetDatabase } from "./helpers";
+import {
+  asUser,
+  createTestApp,
+  db,
+  resetDatabase,
+  getCategoryId,
+} from "./helpers";
 
 const app = createTestApp();
 const USER_ID = "user_alice";
@@ -33,7 +39,7 @@ const nubank = {
 const tv = {
   name: "TV",
   amount: 100,
-  category: "OTHER",
+  categoryId: getCategoryId("OTHER"),
   date: "2026-06-10",
   installments: 3,
   amountType: "TOTAL",
@@ -42,7 +48,7 @@ const claude = {
   name: "Claude",
   amount: 110,
   day: 10,
-  category: "EDUCATION",
+  categoryId: getCategoryId("EDUCATION"),
   chargeToCreditCard: true,
   creditCardId: null as string | null,
   endDate: null,
@@ -739,11 +745,11 @@ describe("assinaturas no cartão", () => {
         await db.transaction.findMany({
           orderBy: [{ date: "asc" }, { id: "asc" }],
         })
-      ).map(({ id, name, amount, category, date }) => ({
+      ).map(({ id, name, amount, categoryId, date }) => ({
         id,
         name,
         amount: amount.toNumber(),
-        category,
+        categoryId,
         date,
       }));
     await request("GET", "/subscriptions");

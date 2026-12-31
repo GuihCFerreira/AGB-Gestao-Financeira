@@ -2,6 +2,8 @@ import {
   createSubscription,
   updateSubscription,
 } from "@/app/_actions/subscriptions";
+import { useDefaultCategoryId } from "@/app/_components/categories-provider";
+import { CategoryField } from "@/app/_components/category-field";
 import { CreditCardField } from "@/app/_components/credit-card-field";
 import { MoneyInput } from "@/app/_components/money-input";
 import { Button } from "@/app/_components/ui/button";
@@ -32,7 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/_components/ui/select";
-import { EXPENSE_CATEGORY_OPTIONS } from "@/app/_constants/transactions";
+import { runAction } from "@/app/_utils/run-action";
 import {
   type CreditCard,
   formatDate,
@@ -41,7 +43,7 @@ import {
   type SubscriptionForm as SubscriptionFormValues,
   subscriptionFormSchema,
   SubscriptionScope,
-  TransactionCategory,
+  TransactionType,
 } from "@finance-ai/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
@@ -101,7 +103,7 @@ const SubscriptionForm = ({
     resolver: zodResolver(subscriptionFormSchema),
     defaultValues: {
       name: "",
-      category: TransactionCategory.OTHER,
+      categoryId: useDefaultCategoryId(),
       chargeToCreditCard: true,
       endDate: null,
       ...subscription,
@@ -124,14 +126,11 @@ const SubscriptionForm = ({
       setPendingUpdate(data);
       return;
     }
-    try {
-      await createSubscription(data);
-      setIsOpen(false);
-      toast.success("Assinatura adicionada com sucesso!");
-    } catch (error) {
-      console.error(error);
-      toast.error("Erro ao salvar assinatura.");
-    }
+    const isSaved = await runAction(() => createSubscription(data), {
+      success: "Assinatura adicionada com sucesso!",
+      error: "Erro ao salvar assinatura.",
+    });
+    if (isSaved) setIsOpen(false);
   };
 
   const handleScopeSelect = async (scope: SubscriptionScope) => {
@@ -253,32 +252,9 @@ const SubscriptionForm = ({
           />
         </div>
         <div className="grid items-start gap-6 sm:grid-cols-2 sm:gap-4">
-          <FormField
+          <CategoryField
             control={form.control}
-            name="category"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Categoria</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione a categoria..." />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {EXPENSE_CATEGORY_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
+            type={TransactionType.EXPENSE}
           />
           <FormField
             control={form.control}

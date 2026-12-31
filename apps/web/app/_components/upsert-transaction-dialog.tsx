@@ -13,7 +13,6 @@ import {
   getToday,
   isCategoryAllowed,
   toDateString,
-  TransactionCategory,
   type TransactionForm as TransactionFormValues,
   transactionFormSchema,
   TransactionPaymentMethod,
@@ -39,11 +38,12 @@ import {
   SelectValue,
 } from "./ui/select";
 import {
-  getCategoryOptions,
   SETTLED_LABEL,
   TRANSACTION_PAYMENT_METHOD_OPTIONS,
   TRANSACTION_TYPE_OPTIONS,
 } from "../_constants/transactions";
+import { useCategories, useDefaultCategoryId } from "./categories-provider";
+import { CategoryField } from "./category-field";
 import { MoneyInput } from "./money-input";
 import { useReceivableChoice } from "./use-receivable-choice";
 import { DatePicker } from "./ui/date-picker";
@@ -76,13 +76,15 @@ const TransactionForm = ({
       : undefined;
   const wasSettled = savedIsSettled === true;
   const isDefaultSettled = useRef(savedIsSettled === undefined);
+  const categories = useCategories();
+  const defaultCategoryId = useDefaultCategoryId();
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
     defaultValues: {
       amount: 50,
       name: "",
       type: TransactionType.EXPENSE,
-      category: TransactionCategory.OTHER,
+      categoryId: defaultCategoryId,
       paymentMethod: TransactionPaymentMethod.CASH,
       date: new Date(),
       ...defaultValues,
@@ -94,8 +96,10 @@ const TransactionForm = ({
 
   const handleTypeChange = (newType: TransactionType) => {
     form.setValue("type", newType, { shouldDirty: true });
-    if (!isCategoryAllowed(form.getValues("category"), newType)) {
-      form.setValue("category", TransactionCategory.OTHER);
+    const categoryId = form.getValues("categoryId");
+    const category = categories.find(({ id }) => id === categoryId);
+    if (category && !isCategoryAllowed(category, newType)) {
+      form.setValue("categoryId", defaultCategoryId);
     }
   };
 
@@ -202,30 +206,7 @@ const TransactionForm = ({
           />
         </div>
         <div className="tall:grid-cols-1 tall:gap-8 grid grid-cols-2 items-start gap-4">
-          <FormField
-            control={form.control}
-            name="category"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Categoria</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione a categoria..." />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {getCategoryOptions(type).map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          <CategoryField control={form.control} type={type} />
           <FormField
             control={form.control}
             name="paymentMethod"

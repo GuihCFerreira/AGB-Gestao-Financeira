@@ -1,4 +1,3 @@
-import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import {
   type CreditCard,
@@ -46,10 +45,8 @@ export const getSubscriptionColumns = (
     },
   },
   {
-    accessorKey: "category",
+    accessorKey: "categoryName",
     header: "Categoria",
-    cell: ({ row: { original: subscription } }) =>
-      TRANSACTION_CATEGORY_LABELS[subscription.category],
   },
   {
     accessorKey: "chargeToCreditCard",

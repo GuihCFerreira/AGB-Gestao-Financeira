@@ -10,7 +10,7 @@ import {
   toReferenceMonth,
 } from "./date";
 import { toCents } from "./money";
-import { type TransactionCategory, transactionFormSchema } from "./transaction";
+import { transactionFormSchema } from "./transaction";
 
 export const daySchema = z
   .number({ error: "O dia é obrigatório." })
@@ -151,7 +151,8 @@ export interface InvoiceItem {
   id: string;
   name: string;
   amount: number;
-  category: TransactionCategory;
+  categoryId: string;
+  categoryName: string;
   /** Data da compra ou da cobrança da assinatura. */
   date: string;
   /** Previsão de uma assinatura, ainda sem lançamento gravado. */

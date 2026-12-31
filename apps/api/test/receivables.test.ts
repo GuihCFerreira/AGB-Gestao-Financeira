@@ -16,7 +16,14 @@ import {
   it,
   vi,
 } from "vitest";
-import { asUser, createTestApp, db, resetDatabase } from "./helpers";
+import {
+  asUser,
+  createTestApp,
+  db,
+  resetDatabase,
+  getCategoryId,
+  withCategory,
+} from "./helpers";
 
 const app = createTestApp();
 const USER_ID = "user_alice";
@@ -44,7 +51,7 @@ const snack = {
   name: "Lanche",
   amount: 100,
   type: "EXPENSE",
-  category: "FOOD",
+  categoryId: getCategoryId("FOOD"),
   paymentMethod: "DEBIT_CARD",
   date: "2026-06-10T12:00:00.000Z",
   isSettled: true,
@@ -61,7 +68,7 @@ const createCard = () =>
 const purchase = {
   name: "Churrasco",
   amount: 100,
-  category: "FOOD",
+  categoryId: getCategoryId("FOOD"),
   date: "2026-06-10",
   installments: 3,
   amountType: "TOTAL",
@@ -107,7 +114,7 @@ const getBalances = async (month?: string) => {
 const getCategories = async (month?: string) =>
   Object.fromEntries(
     (await getDashboard(month)).totalExpensePerCategory.map(
-      ({ category, totalAmount }) => [category, totalAmount],
+      ({ categoryName, totalAmount }) => [categoryName, totalAmount],
     ),
   );
 const getDeposits = async () =>
@@ -360,7 +367,7 @@ describe("despesa vinculada", () => {
       name: "Streaming",
       amount: 40,
       day: 10,
-      category: "ENTERTAINMENT",
+      categoryId: getCategoryId("ENTERTAINMENT"),
       chargeToCreditCard: true,
       creditCardId,
       endDate: null,
@@ -524,7 +531,7 @@ describe("mudança no valor da despesa vinculada", () => {
       name: "Streaming",
       amount: 40,
       day: 10,
-      category: "ENTERTAINMENT",
+      categoryId: getCategoryId("ENTERTAINMENT"),
       chargeToCreditCard: false,
       creditCardId: null,
       endDate: null,
@@ -660,7 +667,7 @@ describe("pagamento e lançamento", () => {
       {
         name: "Reembolso de João: Lanche",
         amount: 33.35,
-        category: "REIMBURSEMENT",
+        categoryId: getCategoryId("REIMBURSEMENT"),
         receivableId: id,
       },
     ]);
@@ -778,12 +785,19 @@ describe("saldos e categorias", () => {
 
   it("a categoria mostra só a minha parte, e a despesa segue cheia", async () => {
     const expense = await createExpense();
-    await createExpense({ category: "TRANSPORTATION", amount: 66.6 });
+    await createExpense({
+      categoryId: getCategoryId("TRANSPORTATION"),
+      amount: 66.6,
+    });
     await createLinked("TRANSACTION", expense);
     const dashboard = await getDashboard();
     expect(dashboard.totalExpensePerCategory).toEqual([
-      { category: "TRANSPORTATION", totalAmount: 66.6, percentageOfTotal: 67 },
-      { category: "FOOD", totalAmount: 33.3, percentageOfTotal: 33 },
+      {
+        ...withCategory("TRANSPORTATION"),
+        totalAmount: 66.6,
+        percentageOfTotal: 67,
+      },
+      { ...withCategory("FOOD"), totalAmount: 33.3, percentageOfTotal: 33 },
     ]);
     expect(dashboard.expensesTotal).toBe(166.6);
     expect(dashboard.entries.map(({ amount }) => amount)).toContain(100);
@@ -792,7 +806,7 @@ describe("saldos e categorias", () => {
   it("uma conta sem vínculo não muda as categorias", async () => {
     await createExpense();
     await create();
-    expect(await getCategories()).toEqual({ FOOD: 100 });
+    expect(await getCategories()).toEqual({ Alimentação: 100 });
   });
 
   it("na compra parcelada, a minha parte se reparte e a fatura segue cheia", async () => {
@@ -802,7 +816,7 @@ describe("saldos e categorias", () => {
     const shares = [];
     const invoices = [];
     for (const month of months) {
-      shares.push((await getCategories(month)).FOOD);
+      shares.push((await getCategories(month)).Alimentação);
       const url = `/credit-cards/${creditCardId}/invoices/2026-${month}`;
       invoices.push((await get<{ total: number }>(url)).total);
     }
@@ -814,7 +828,7 @@ describe("saldos e categorias", () => {
     const expense = await createExpense();
     const id = await createLinked("TRANSACTION", expense);
     await send("DELETE", `/receivables/${id}`);
-    expect(await getCategories()).toEqual({ FOOD: 100 });
+    expect(await getCategories()).toEqual({ Alimentação: 100 });
     expect(await getBalances()).toEqual([-100, -100]);
   });
 });

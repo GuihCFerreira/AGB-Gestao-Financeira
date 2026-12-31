@@ -79,6 +79,10 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 | PUT    | `/transactions/:id`                                     | Atualiza uma transação                                  |
 | POST   | `/transactions/:id/settle`                              | Marca como paga                                         |
 | DELETE | `/transactions/:id`                                     | Exclui uma transação                                    |
+| GET    | `/categories`                                           | Lista as categorias, com o uso de cada uma              |
+| POST   | `/categories`                                           | Cria uma categoria                                      |
+| PUT    | `/categories/:id`                                       | Muda o nome de uma categoria                            |
+| DELETE | `/categories/:id`                                       | Exclui uma categoria sem uso                            |
 | GET    | `/dashboard?year=AAAA&month=MM`                         | Resumo do mês                                           |
 | GET    | `/subscriptions`                                        | Lista as assinaturas                                    |
 | POST   | `/subscriptions`                                        | Cria uma assinatura e o lançamento do mês               |
@@ -108,6 +112,12 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 | GET    | `/ai-reports/quota`                                     | Quantos relatórios de IA restam e quando a cota volta   |
 | POST   | `/ai-reports`                                           | Gera o relatório de IA do mês                           |
 | POST   | `/webhooks/clerk`                                       | Recebe o evento `user.deleted` do Clerk                 |
+
+## Categorias
+
+Cada pessoa tem a própria lista. As dez iniciais são criadas na primeira requisição autenticada, e depois todas podem mudar de nome. Só dá para excluir uma categoria sem lançamentos nem assinaturas.
+
+O campo `role` marca as que o sistema usa por conta própria. `DEFAULT` (Outros) já vem escolhida nos formulários e, se for excluída, eles abrem sem nenhuma. `REIMBURSEMENT` (Reembolso) só vale para depósitos e não pode ser excluída, porque as contas a receber a usam nos lançamentos.
 
 ## Relatório de IA
 

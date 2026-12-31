@@ -19,12 +19,14 @@ import {
   type UpdateSubscription,
 } from "@finance-ai/shared";
 import type {
+  Category,
   CreditCard,
   Prisma,
   PrismaClient,
   Subscription,
 } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
+import { assertCategory } from "../categories/service";
 import {
   assertInvoicesCoverPayments,
   getInvoiceLock,
@@ -42,14 +44,14 @@ const getCurrentReferenceMonth = () => toReferenceMonth(getCurrentPeriod());
 const toTransactionData = <Amount>(
   subscription: Pick<
     SubscriptionForm,
-    "name" | "category" | "chargeToCreditCard" | "day"
+    "name" | "categoryId" | "chargeToCreditCard" | "day"
   > & { amount: Amount },
   card: CreditCard | null,
   referenceMonth: string,
 ) => ({
   name: subscription.name,
   amount: subscription.amount,
-  category: subscription.category,
+  categoryId: subscription.categoryId,
   type: TransactionType.EXPENSE,
   paymentMethod: subscription.chargeToCreditCard
     ? TransactionPaymentMethod.CREDIT_CARD
@@ -118,11 +120,12 @@ export const generateTransactions = async (
 };
 
 const toForecast = (
-  subscription: SubscriptionWithCard,
+  subscription: SubscriptionWithCard & { category: Category },
   referenceMonth: string,
 ) => ({
   ...toTransactionData(subscription, subscription.creditCard, referenceMonth),
   id: `${subscription.id}-${referenceMonth}`,
+  category: subscription.category,
 });
 
 /**
@@ -136,7 +139,7 @@ export const getForecastUntil = async (
 ) => {
   const subscriptions = await db.subscription.findMany({
     where: { userId, canceledAt: null },
-    include: { creditCard: true },
+    include: { creditCard: true, category: true },
   });
   return subscriptions.flatMap((subscription) => {
     const forecast = [];
@@ -192,6 +195,7 @@ export const createSubscription = async (
   data: SubscriptionForm,
 ) => {
   const card = await getChosenCard(db, userId, data);
+  await assertCategory(db, userId, data.categoryId, TransactionType.EXPENSE);
   const { id } = await db.subscription.create({
     data: {
       ...data,
@@ -316,6 +320,7 @@ export const updateSubscription = (
   db.$transaction(async (tx) => {
     const subscription = await getActiveSubscription(tx, id, userId);
     const card = await getChosenCard(tx, userId, data);
+    await assertCategory(tx, userId, data.categoryId, TransactionType.EXPENSE);
     if (
       scope === SubscriptionScope.CURRENT &&
       data.endDate !== subscription.endDate

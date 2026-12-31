@@ -17,6 +17,7 @@ import {
 } from "@finance-ai/shared";
 import type { CreditCard, Prisma, PrismaClient } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
+import { assertCategory } from "../categories/service";
 import {
   assertInvoicesCoverPayments,
   getCreditCard,
@@ -29,7 +30,7 @@ import {
 
 /** Parcelas de uma compra, cada uma em uma fatura consecutiva. */
 const buildInstallments = (
-  { name, category, date, ...purchase }: PurchaseForm,
+  { name, categoryId, date, ...purchase }: PurchaseForm,
   card: CreditCard,
   purchaseId: string,
 ) => {
@@ -43,7 +44,7 @@ const buildInstallments = (
     invoiceMonth: addMonths(firstInvoice, index),
     date: getChargeDate(addMonths(purchaseMonth, index), day),
     name,
-    category,
+    categoryId,
     amount,
     type: TransactionType.EXPENSE,
     paymentMethod: TransactionPaymentMethod.CREDIT_CARD,
@@ -57,6 +58,7 @@ export const createPurchase = (
 ) =>
   db.$transaction(async (tx) => {
     const card = await getCreditCard(tx, userId, data.creditCardId);
+    await assertCategory(tx, userId, data.categoryId, TransactionType.EXPENSE);
     const { id } = await tx.purchase.create({
       data: {
         userId,
@@ -150,6 +152,7 @@ const updateInstallments = async (
     id,
     scope,
   );
+  await assertCategory(tx, userId, data.categoryId, TransactionType.EXPENSE);
 
   const changesInvoices =
     data.date !== purchase.date ||
@@ -185,7 +188,7 @@ const updateInstallments = async (
       where: { id: installment.id },
       data: {
         name: data.name,
-        category: data.category,
+        categoryId: data.categoryId,
         amount: amounts?.[index],
       },
     });

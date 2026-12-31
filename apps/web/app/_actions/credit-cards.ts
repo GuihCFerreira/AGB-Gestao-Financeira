@@ -86,8 +86,11 @@ export const undoInvoicePayment = async (
 };
 
 export const createPurchase = async (params: PurchaseForm) => {
-  await api.createPurchase(purchaseFormSchema.parse(params));
+  const result = await returnConflict(() =>
+    api.createPurchase(purchaseFormSchema.parse(params)),
+  );
   revalidateCreditCards();
+  return result;
 };
 
 export const updatePurchase = async (

@@ -1,5 +1,4 @@
 import PlannedBadge from "@/app/_components/planned-badge";
-import { TRANSACTION_CATEGORY_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
 import {
   type CreditCard,
@@ -29,8 +28,7 @@ export const getInvoiceColumns = (
     ),
   },
   {
-    id: "category",
-    accessorFn: ({ category }) => TRANSACTION_CATEGORY_LABELS[category],
+    accessorKey: "categoryName",
     header: "Categoria",
   },
   {

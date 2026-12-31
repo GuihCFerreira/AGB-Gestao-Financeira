@@ -1,4 +1,5 @@
 export * from "./ai-report";
+export * from "./category";
 export * from "./credit-card";
 export * from "./dashboard";
 export * from "./date";

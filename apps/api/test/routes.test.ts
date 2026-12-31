@@ -12,6 +12,8 @@ import {
   db,
   resetDatabase,
   WEBHOOK_SECRET,
+  getCategoryId,
+  withCategory,
 } from "./helpers";
 
 const app = createTestApp();
@@ -23,7 +25,7 @@ const body = {
   name: "Mercado",
   amount: 123.45,
   type: "EXPENSE",
-  category: "FOOD",
+  categoryId: getCategoryId("FOOD"),
   paymentMethod: "PIX",
   date: new Date().toISOString(),
   isSettled: false,
@@ -110,7 +112,7 @@ describe("transações", () => {
   it("um investimento já nasce no saldo e, se virar despesa, vale a escolha", async () => {
     const { id, isSettled } = await create({
       type: "INVESTMENT",
-      category: "OTHER",
+      categoryId: getCategoryId("OTHER"),
     });
     expect(isSettled).toBe(true);
     const update = (isSettled: boolean) =>
@@ -127,7 +129,10 @@ describe("transações", () => {
   });
 
   it("um depósito já nasce recebido e, se virar despesa, fica em aberto", async () => {
-    const deposit = { type: "DEPOSIT", category: "REIMBURSEMENT" };
+    const deposit = {
+      type: "DEPOSIT",
+      categoryId: getCategoryId("REIMBURSEMENT"),
+    };
     const { id } = await create(deposit);
     expect(await list()).toMatchObject([{ ...deposit, isSettled: true }]);
 
@@ -138,7 +143,9 @@ describe("transações", () => {
         headers: alice,
         payload: { ...body, ...payload },
       });
-    expect((await update({ category: "REIMBURSEMENT" })).statusCode).toBe(400);
+    expect(
+      (await update({ categoryId: getCategoryId("REIMBURSEMENT") })).statusCode,
+    ).toBe(409);
     expect((await update({})).statusCode).toBe(204);
     expect(await list()).toMatchObject([{ type: "EXPENSE", isSettled: false }]);
     await update(deposit);
@@ -159,7 +166,7 @@ describe("transações", () => {
     { date: "ontem" },
     { date: null },
     { isSettled: "sim" },
-    { category: "REIMBURSEMENT" },
+    { categoryId: "" },
   ])("rejeita %j", async (overrides) => {
     const response = await app.inject({
       method: "POST",
@@ -176,12 +183,23 @@ describe("dashboard", () => {
     app.inject({ url: "/dashboard", query, headers: alice });
 
   it("soma só o mês e o usuário pedidos", async () => {
-    await create({ type: "DEPOSIT", category: "SALARY", amount: 1000 });
+    await create({
+      type: "DEPOSIT",
+      categoryId: getCategoryId("SALARY"),
+      amount: 1000,
+    });
     await create({ amount: 150 });
-    await create({ amount: 50, category: "HEALTH" });
-    await create({ type: "INVESTMENT", category: "OTHER", amount: 300 });
+    await create({ amount: 50, categoryId: getCategoryId("HEALTH") });
+    await create({
+      type: "INVESTMENT",
+      categoryId: getCategoryId("OTHER"),
+      amount: 300,
+    });
     await create({ amount: 999, date: "2020-01-15T12:00:00.000Z" });
-    await create({ amount: 999 }, bob);
+    await create(
+      { amount: 999, categoryId: getCategoryId("FOOD", "user_bob") },
+      bob,
+    );
 
     const response = await getDashboard(period);
     const dashboard = response.json<Dashboard>();
@@ -194,8 +212,8 @@ describe("dashboard", () => {
       investmentsTotal: 300,
       typesPercentage: { DEPOSIT: 67, EXPENSE: 13, INVESTMENT: 20 },
       totalExpensePerCategory: [
-        { category: "FOOD", totalAmount: 150, percentageOfTotal: 75 },
-        { category: "HEALTH", totalAmount: 50, percentageOfTotal: 25 },
+        { ...withCategory("FOOD"), totalAmount: 150, percentageOfTotal: 75 },
+        { ...withCategory("HEALTH"), totalAmount: 50, percentageOfTotal: 25 },
       ],
     });
     expect(dashboard.entries).toHaveLength(4);
@@ -338,7 +356,7 @@ describe("webhook do Clerk", () => {
 
   it("apaga só os dados de quem excluiu a conta", async () => {
     await create();
-    await create({}, bob);
+    await create({ categoryId: getCategoryId("FOOD", "user_bob") }, bob);
     await app.inject({
       method: "POST",
       url: "/subscriptions",
@@ -347,7 +365,7 @@ describe("webhook do Clerk", () => {
         name: "Claude",
         amount: 110,
         day: 10,
-        category: "OTHER",
+        categoryId: getCategoryId("OTHER"),
         chargeToCreditCard: true,
         creditCardId: null,
         endDate: null,
@@ -366,7 +384,7 @@ describe("webhook do Clerk", () => {
       payload: {
         name: "TV",
         amount: 100,
-        category: "OTHER",
+        categoryId: getCategoryId("OTHER"),
         creditCardId: card.json().id,
         date: "2026-01-10",
         installments: 2,
@@ -401,6 +419,9 @@ describe("webhook do Clerk", () => {
       payload: { date: "2026-01-10", deposit: true },
     });
     expect((await sendUserDeleted(WEBHOOK_SECRET)).statusCode).toBe(200);
+    // Antes de listar, porque um novo acesso cria as iniciais de novo.
+    const where = { userId: "user_alice" };
+    expect(await db.category.count({ where })).toBe(0);
     expect(await list()).toEqual([]);
     expect(await db.subscription.count()).toBe(0);
     expect(await db.purchase.count()).toBe(0);

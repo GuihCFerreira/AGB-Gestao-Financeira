@@ -1,9 +1,4 @@
-import {
-  isCategoryAllowed,
-  TransactionCategory,
-  TransactionPaymentMethod,
-  TransactionType,
-} from "@finance-ai/shared";
+import { TransactionPaymentMethod, TransactionType } from "@finance-ai/shared";
 
 export const TRANSACTION_PAYMENT_METHOD_ICONS = {
   [TransactionPaymentMethod.CREDIT_CARD]: "/credit-card.svg",
@@ -21,19 +16,6 @@ export const TRANSACTION_PAYMENT_METHOD_ICONS = {
  */
 export const SETTLED_LABEL = "Pago";
 export const PENDING_LABEL = "A pagar";
-
-export const TRANSACTION_CATEGORY_LABELS = {
-  EDUCATION: "Educação",
-  ENTERTAINMENT: "Entretenimento",
-  FOOD: "Alimentação",
-  HEALTH: "Saúde",
-  HOUSING: "Moradia",
-  OTHER: "Outros",
-  REIMBURSEMENT: "Reembolso",
-  SALARY: "Salário",
-  TRANSPORTATION: "Transporte",
-  UTILITY: "Utilidades",
-};
 
 export const TRANSACTION_PAYMENT_METHOD_LABELS = {
   BANK_TRANSFER: "Transferência Bancária",
@@ -100,55 +82,3 @@ export const TRANSACTION_PAYMENT_METHOD_OPTIONS = [
     label: TRANSACTION_PAYMENT_METHOD_LABELS[TransactionPaymentMethod.PIX],
   },
 ];
-
-export const TRANSACTION_CATEGORY_OPTIONS = [
-  {
-    value: TransactionCategory.EDUCATION,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.EDUCATION],
-  },
-  {
-    value: TransactionCategory.ENTERTAINMENT,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.ENTERTAINMENT],
-  },
-  {
-    value: TransactionCategory.FOOD,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.FOOD],
-  },
-  {
-    value: TransactionCategory.HEALTH,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.HEALTH],
-  },
-  {
-    value: TransactionCategory.HOUSING,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.HOUSING],
-  },
-  {
-    value: TransactionCategory.OTHER,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.OTHER],
-  },
-  {
-    value: TransactionCategory.REIMBURSEMENT,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.REIMBURSEMENT],
-  },
-  {
-    value: TransactionCategory.SALARY,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.SALARY],
-  },
-  {
-    value: TransactionCategory.TRANSPORTATION,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.TRANSPORTATION],
-  },
-  {
-    value: TransactionCategory.UTILITY,
-    label: TRANSACTION_CATEGORY_LABELS[TransactionCategory.UTILITY],
-  },
-];
-
-export const getCategoryOptions = (type: TransactionType) =>
-  TRANSACTION_CATEGORY_OPTIONS.filter(({ value }) =>
-    isCategoryAllowed(value, type),
-  );
-
-export const EXPENSE_CATEGORY_OPTIONS = getCategoryOptions(
-  TransactionType.EXPENSE,
-);

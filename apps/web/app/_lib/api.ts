@@ -5,6 +5,8 @@ import type {
   AiReport,
   AiReportQuota,
   CancelSubscription,
+  Category,
+  CategoryForm,
   CreditCard,
   CreditCardForm,
   Dashboard,
@@ -113,6 +115,13 @@ export const api = {
       "GET",
       `/dashboard?${new URLSearchParams({ year, month })}`,
     ),
+  getCategories: () => request<Category[]>("GET", "/categories"),
+  createCategory: (body: CategoryForm) =>
+    request<{ id: string }>("POST", "/categories", body),
+  updateCategory: (id: string, body: CategoryForm) =>
+    request<void>("PUT", `/categories/${encodeURIComponent(id)}`, body),
+  deleteCategory: (id: string) =>
+    request<void>("DELETE", `/categories/${encodeURIComponent(id)}`),
   getTransactions: () => request<Transaction[]>("GET", "/transactions"),
   createTransaction: (body: TransactionForm) =>
     request<Transaction>("POST", "/transactions", body),

@@ -4,6 +4,8 @@ import type { Env } from "./env";
 import { createAuthenticate } from "./lib/auth";
 import { errorHandler } from "./lib/errors";
 import { aiReportRoutes } from "./modules/ai-reports/routes";
+import { categoryRoutes } from "./modules/categories/routes";
+import { ensureCategories } from "./modules/categories/service";
 import { clerkWebhookRoutes } from "./modules/clerk-webhook/routes";
 import { creditCardRoutes } from "./modules/credit-cards/routes";
 import { dashboardRoutes } from "./modules/dashboard/routes";
@@ -31,11 +33,15 @@ export const buildApp = (context: AppContext) => {
   // Rotas que exigem um usuário autenticado
   app.register(async (privateApp) => {
     privateApp.addHook("onRequest", createAuthenticate(context.env));
+    privateApp.addHook("preHandler", async ({ userId }) =>
+      ensureCategories(context.db, userId),
+    );
     // Põe os lançamentos das assinaturas em dia antes de qualquer rota. Assim,
     // uma edição nunca afeta meses passados que ainda não tinham sido gerados.
     privateApp.addHook("preHandler", async ({ userId }) =>
       generateTransactions(context.db, userId),
     );
+    privateApp.register(categoryRoutes, context);
     privateApp.register(transactionRoutes, context);
     privateApp.register(creditCardRoutes, context);
     privateApp.register(purchaseRoutes, context);
