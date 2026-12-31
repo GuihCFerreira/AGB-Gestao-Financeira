@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -14,7 +15,9 @@ const securityHeaders = [
   },
 ];
 
-const nextConfig: NextConfig = {
+const getNextConfig = (phase: string): NextConfig => ({
+  // Pasta própria, para o build não estragar os arquivos do `pnpm dev` aberto.
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
   poweredByHeader: false,
   transpilePackages: ["@finance-ai/shared"],
   webpack(config) {
@@ -24,6 +27,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-};
+});
 
-export default nextConfig;
+export default getNextConfig;

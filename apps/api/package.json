@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
-    "db:generate": "prisma generate",
+    "db:generate": "tsx prisma/generate-client.ts",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:studio": "prisma studio"
