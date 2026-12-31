@@ -33,14 +33,17 @@ const Home = async ({ searchParams }: HomeProps) => {
   if (!period) redirect("/");
 
   const month = toReferenceMonth(period);
-  const dashboard = await api.getDashboard(period);
+  const [dashboard, aiReportQuota] = await Promise.all([
+    api.getDashboard(period),
+    api.getAiReportQuota(),
+  ]);
 
   return (
     // Entre lg e xl, os blocos ficam em uma coluna, que rola inteira.
     <PageShell className="lg:max-xl:overflow-y-auto">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold">Dashboard</h1>
-        <AiReportButton key={month} period={period} />
+        <AiReportButton key={month} period={period} quota={aiReportQuota} />
         <MonthNavigation
           month={month}
           previous={{

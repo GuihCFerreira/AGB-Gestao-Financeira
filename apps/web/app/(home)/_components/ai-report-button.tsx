@@ -13,16 +13,35 @@ import {
 } from "@/app/_components/ui/dialog";
 import { BotIcon, Loader2Icon } from "lucide-react";
 import { generateAiReport } from "@/app/_actions/ai-report";
-import type { Period } from "@finance-ai/shared";
+import {
+  AI_REPORT_RETRIES,
+  AI_REPORTS_PER_CYCLE,
+  type AiReportQuota,
+  formatDateTime,
+  type Period,
+} from "@finance-ai/shared";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Markdown from "react-markdown";
 import { toast } from "sonner";
 
 interface AiReportButtonProps {
   period: Period;
+  quota: AiReportQuota;
 }
 
-const AiReportButton = ({ period }: AiReportButtonProps) => {
+const getQuotaMessage = ({ remaining, renewsAt }: AiReportQuota) => {
+  if (!renewsAt) {
+    return `Você pode gerar 1 relatório por dia. Se não gostar, pode pedir mais ${AI_REPORT_RETRIES}.`;
+  }
+  const renewal = formatDateTime(renewsAt);
+  return remaining > 0
+    ? `Não gostou do relatório? Você pode pedir mais ${remaining}. Depois, só a partir de ${renewal}.`
+    : `Você já gerou os ${AI_REPORTS_PER_CYCLE} relatórios disponíveis. O próximo libera em ${renewal}.`;
+};
+
+const AiReportButton = ({ period, quota }: AiReportButtonProps) => {
+  const { refresh } = useRouter();
   const [report, setReport] = useState<string | null>(null);
   const [reportIsLoading, setReportIsLoading] = useState(false);
 
@@ -44,7 +63,8 @@ const AiReportButton = ({ period }: AiReportButtonProps) => {
   };
 
   return (
-    <Dialog>
+    // A cota pode ter mudado com a página aberta, então busca de novo ao abrir.
+    <Dialog onOpenChange={(isOpen) => isOpen && refresh()}>
       <DialogTrigger asChild>
         <Button variant="ghost">
           Relatório de IA
@@ -62,16 +82,19 @@ const AiReportButton = ({ period }: AiReportButtonProps) => {
         <div className="prose prose-h3:text-white prose-h4:text-white prose-strong:text-white max-h-[50dvh] overflow-y-auto text-white sm:max-h-[450px]">
           <Markdown>{report}</Markdown>
         </div>
+        <p className="text-muted-foreground text-sm" aria-live="polite">
+          {getQuotaMessage(quota)}
+        </p>
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="ghost">Cancelar</Button>
           </DialogClose>
           <Button
             onClick={handleGenerateReportClick}
-            disabled={reportIsLoading}
+            disabled={reportIsLoading || quota.remaining === 0}
           >
             {reportIsLoading && <Loader2Icon className="animate-spin" />}
-            Gerar relatório
+            {quota.renewsAt ? "Gerar outro relatório" : "Gerar relatório"}
           </Button>
         </DialogFooter>
       </DialogContent>

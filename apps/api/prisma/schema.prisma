@@ -165,8 +165,11 @@ model AiReport {
   id        String   @id @default(cuid())
   userId    String
   createdAt DateTime @default(now())
+  // Quando foi pedido o primeiro relatório do ciclo de 24h em que este entrou.
+  // Vazio nos anteriores a essa regra, que não contam na cota.
+  cycleStartedAt DateTime?
 
-  @@index([userId, createdAt])
+  @@index([userId, cycleStartedAt])
 }
 
 enum ReceivableSplit {

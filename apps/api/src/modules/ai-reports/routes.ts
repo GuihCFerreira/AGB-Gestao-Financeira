@@ -1,34 +1,21 @@
-import {
-  AI_REPORT_DAILY_LIMIT,
-  type AiReport,
-  periodSchema,
-} from "@finance-ai/shared";
-import { subDays } from "date-fns";
+import { type AiReport, periodSchema } from "@finance-ai/shared";
 import type { FastifyPluginAsync } from "fastify";
 import type { AppContext } from "../../app";
-import { HttpError } from "../../lib/errors";
+import { getQuota, reserveReport } from "./quota";
 import { createReport } from "./service";
 
 export const aiReportRoutes: FastifyPluginAsync<AppContext> = async (
   app,
   { db, env },
 ) => {
+  app.get("/ai-reports/quota", ({ userId }) => getQuota(db, userId));
+
   app.post("/ai-reports", async (request): Promise<AiReport> => {
     const { userId } = request;
     const period = periodSchema.parse(request.body);
 
-    const reportsInLastDay = await db.aiReport.count({
-      where: { userId, createdAt: { gte: subDays(new Date(), 1) } },
-    });
-    if (reportsInLastDay >= AI_REPORT_DAILY_LIMIT) {
-      throw new HttpError(
-        429,
-        `Você atingiu o limite de ${AI_REPORT_DAILY_LIMIT} relatórios por dia. Tente novamente mais tarde.`,
-      );
-    }
-
     // Registra o uso antes de gerar e devolve a cota se a geração falhar.
-    const reservation = await db.aiReport.create({ data: { userId } });
+    const reservation = await reserveReport(db, userId);
     try {
       return { report: await createReport({ db, env, userId, period }) };
     } catch (error) {

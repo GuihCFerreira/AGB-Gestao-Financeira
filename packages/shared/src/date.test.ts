@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDate,
+  formatDateTime,
   getChargeDate,
   getCurrentPeriod,
   getMonthDateRange,
@@ -20,6 +21,12 @@ it.each([
 ])("isBetweenDays de %j até %j é %s", (from, to, expected) => {
   // Ainda é dia 10 em São Paulo.
   expect(isBetweenDays("2026-06-11T02:59:00.000Z", from, to)).toBe(expected);
+});
+
+it("formatDateTime usa o fuso de São Paulo", () => {
+  expect(formatDateTime("2027-01-01T02:05:00.000Z")).toBe(
+    "31/12/2026 às 23:05",
+  );
 });
 
 describe("getMonthDateRange", () => {

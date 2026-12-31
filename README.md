@@ -105,8 +105,13 @@ Todas exigem login, menos `/health` e o webhook, que é validado por assinatura.
 | DELETE | `/receivables/:id/people/:personId/payment`             | Desmarca um pagamento ainda não lançado                 |
 | POST   | `/receivables/:id/deposits`                             | Lança os valores pagos, em um depósito ou um por pessoa |
 | DELETE | `/receivables/:id/deposits/:depositId`                  | Desfaz um depósito                                      |
-| POST   | `/ai-reports`                                           | Gera o relatório de IA do mês (até 5 por dia)           |
+| GET    | `/ai-reports/quota`                                     | Quantos relatórios de IA restam e quando a cota volta   |
+| POST   | `/ai-reports`                                           | Gera o relatório de IA do mês                           |
 | POST   | `/webhooks/clerk`                                       | Recebe o evento `user.deleted` do Clerk                 |
+
+## Relatório de IA
+
+Cada pessoa pode gerar um relatório por dia e, se não gostar, pedir até mais dois. O primeiro abre um ciclo de 24h, gravado em `cycleStartedAt`, e a cota volta inteira quando ele acaba, sem depender da hora dos outros. Se a geração falhar, o uso é devolvido. O limite fica em `packages/shared/src/ai-report.ts`.
 
 ## Saldos
 

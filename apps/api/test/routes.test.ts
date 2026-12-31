@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import {
-  AI_REPORT_DAILY_LIMIT,
   type Dashboard,
   getCurrentPeriod,
   type Transaction,
 } from "@finance-ai/shared";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { subHours } from "date-fns";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   asUser,
   createTestApp,
@@ -230,14 +230,84 @@ describe("relatório de IA", () => {
       payload: period,
     });
 
-  it("libera para qualquer usuário até o limite diário", async () => {
-    for (let index = 0; index < AI_REPORT_DAILY_LIMIT; index++) {
-      const response = await createReport();
-      expect(response.statusCode).toBe(200);
-      expect(response.json().report).toContain("Relatório de exemplo");
+  const getQuota = async (headers = alice) =>
+    (await app.inject({ url: "/ai-reports/quota", headers })).json();
+  /** Passa o tempo, mudando a data do que já foi gerado. */
+  const passHours = async (hours: number) => {
+    for (const { id, cycleStartedAt } of await db.aiReport.findMany()) {
+      await db.aiReport.update({
+        where: { id },
+        data: {
+          cycleStartedAt: cycleStartedAt && subHours(cycleStartedAt, hours),
+        },
+      });
     }
-    expect((await createReport()).statusCode).toBe(429);
+  };
+
+  it("libera um relatório e mais dois, e só volta 24h depois do primeiro", async () => {
+    expect(await getQuota()).toEqual({ remaining: 3, renewsAt: null });
+    const first = await createReport();
+    expect(first.statusCode).toBe(200);
+    expect(first.json().report).toContain("Relatório de exemplo");
+    const { remaining, renewsAt } = await getQuota();
+    expect(remaining).toBe(2);
+
+    await passHours(20);
+    expect((await createReport()).statusCode).toBe(200);
+    expect((await getQuota()).remaining).toBe(1);
+    expect((await createReport()).statusCode).toBe(200);
+    // As novas tentativas não adiam a renovação.
+    expect(await getQuota()).toEqual({
+      remaining: 0,
+      renewsAt: subHours(renewsAt, 20).toISOString(),
+    });
+    const refused = await createReport();
+    expect(refused.statusCode).toBe(429);
+    expect(refused.json().error).toMatch(
+      /O próximo libera em \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2}\.$/,
+    );
     expect((await createReport(bob)).statusCode).toBe(200);
+
+    await passHours(3.9);
+    expect((await createReport()).statusCode).toBe(429);
+    await passHours(0.2);
+    // Os últimos foram há 4h, mas a cota volta inteira.
+    expect(await getQuota()).toEqual({ remaining: 3, renewsAt: null });
+    expect((await createReport()).statusCode).toBe(200);
+    expect((await createReport()).statusCode).toBe(200);
+    expect((await createReport()).statusCode).toBe(200);
+    expect((await createReport()).statusCode).toBe(429);
+  });
+
+  it("não passa do limite com pedidos simultâneos", async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () => createReport()),
+    );
+    expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([
+      200, 200, 200, 429, 429,
+    ]);
+  });
+
+  it("não conta os relatórios anteriores a essa regra", async () => {
+    await db.aiReport.createMany({
+      data: Array.from({ length: 5 }, () => ({ userId: "user_alice" })),
+    });
+    expect((await getQuota()).remaining).toBe(3);
+  });
+
+  it("devolve a cota se a geração falhar", async () => {
+    const openAiApp = await createTestApp({ OPENAI_API_KEY: "sk-teste" });
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 400 }));
+    const response = await openAiApp.inject({
+      method: "POST",
+      url: "/ai-reports",
+      headers: alice,
+      payload: period,
+    });
+    vi.unstubAllGlobals();
+    await openAiApp.close();
+    expect(response.statusCode).toBe(500);
+    expect(await getQuota()).toEqual({ remaining: 3, renewsAt: null });
   });
 });
 

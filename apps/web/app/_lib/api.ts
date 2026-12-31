@@ -3,6 +3,7 @@ import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import type {
   AiReport,
+  AiReportQuota,
   CancelSubscription,
   CreditCard,
   CreditCardForm,
@@ -228,6 +229,7 @@ export const api = {
       "DELETE",
       `${getReceivablePath(id)}/deposits/${encodeURIComponent(depositId)}`,
     ),
+  getAiReportQuota: () => request<AiReportQuota>("GET", "/ai-reports/quota"),
   createAiReport: (period: Period) =>
     request<AiReport>("POST", "/ai-reports", period),
 };

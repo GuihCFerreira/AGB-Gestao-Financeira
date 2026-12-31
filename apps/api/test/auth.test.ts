@@ -16,6 +16,7 @@ it.each([
   ["DELETE", "/transactions/cm0000000000000000000000"],
   ["GET", "/dashboard?year=2026&month=01"],
   ["POST", "/ai-reports"],
+  ["GET", "/ai-reports/quota"],
   ["GET", "/credit-cards"],
   ["POST", "/credit-cards"],
   ["PUT", "/credit-cards/cm0000000000000000000000"],

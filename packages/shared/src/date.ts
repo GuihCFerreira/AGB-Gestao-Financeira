@@ -104,6 +104,16 @@ export const getMonthDateRange = (period: Period) => {
   };
 };
 
+/** Dia e hora, como "31/12/2026 às 14:30". */
+export const formatDateTime = (date: Date | string) => {
+  const time = new Date(date).toLocaleTimeString("pt-BR", {
+    timeZone: APP_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${formatDate(date)} às ${time}`;
+};
+
 export const formatDate = (
   date: Date | string,
   month: "2-digit" | "short" | "long" = "2-digit",
