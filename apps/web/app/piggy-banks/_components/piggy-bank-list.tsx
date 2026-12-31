@@ -9,6 +9,7 @@ import {
   type PiggyBankSort,
   sortPiggyBanks,
 } from "@finance-ai/shared";
+import { PiggyBankIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import PiggyBankBadge from "./piggy-bank-badge";
@@ -27,17 +28,23 @@ const PiggyBankCards = ({ piggyBanks }: { piggyBanks: PiggyBank[] }) => (
     {piggyBanks.map((piggyBank) => (
       <li key={piggyBank.id}>
         <Link href={`/piggy-banks/${piggyBank.id}`} className="block h-full">
-          <Card className="hover:bg-muted/50 h-full space-y-4 p-4 sm:p-6">
-            <div className="space-y-1">
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="min-w-0 break-words font-bold">
-                  {piggyBank.name}
-                </h3>
-                <PiggyBankBadge piggyBank={piggyBank} />
+          <Card className="hover:bg-muted/50 flex h-full flex-col gap-4 p-4 sm:p-6">
+            {/* Ocupa a sobra de altura, com o valor no meio dela. */}
+            <div className="flex grow items-center gap-4">
+              <div className="bg-primary/10 text-primary shrink-0 rounded-lg p-3">
+                <PiggyBankIcon size={20} />
               </div>
-              <p className="text-2xl font-bold">
-                {formatCurrency(piggyBank.available)}
-              </p>
+              <div className="min-w-0 grow space-y-1">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="min-w-0 break-words font-bold">
+                    {piggyBank.name}
+                  </h3>
+                  <PiggyBankBadge piggyBank={piggyBank} />
+                </div>
+                <p className="text-2xl font-bold">
+                  {formatCurrency(piggyBank.available)}
+                </p>
+              </div>
             </div>
             <PiggyBankGoal piggyBank={piggyBank} />
           </Card>

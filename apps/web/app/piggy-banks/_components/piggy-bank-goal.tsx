@@ -7,12 +7,19 @@ import {
   type PiggyBank,
   startOfDay,
 } from "@finance-ai/shared";
+import { CalendarIcon, type LucideIcon, TargetIcon } from "lucide-react";
 
-/** Andamento da meta e prazo, quando houver. */
+const Info = ({ icon: Icon, text }: { icon: LucideIcon; text: string }) => (
+  <p className="text-muted-foreground flex items-center gap-2">
+    <Icon size={16} className="shrink-0" />
+    {text}
+  </p>
+);
+
+/** Andamento da meta e prazo, ou o aviso de que não há um deles. */
 const PiggyBankGoal = ({ piggyBank }: { piggyBank: PiggyBank }) => {
   const { name, targetAmount, endDate } = piggyBank;
   const progress = getPiggyBankProgress(piggyBank);
-  if (!progress && !endDate) return null;
 
   return (
     <div className="space-y-3 text-sm">
@@ -32,11 +39,17 @@ const PiggyBankGoal = ({ piggyBank }: { piggyBank: PiggyBank }) => {
           />
         </div>
       )}
-      {endDate && (
-        <p className="text-muted-foreground">
-          Prazo: {formatDate(startOfDay(endDate))} ({getTimeLeft(endDate)})
-        </p>
-      )}
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        {!progress && <Info icon={TargetIcon} text="Sem meta" />}
+        <Info
+          icon={CalendarIcon}
+          text={
+            endDate
+              ? `Prazo: ${formatDate(startOfDay(endDate))} (${getTimeLeft(endDate)})`
+              : "Sem prazo"
+          }
+        />
+      </div>
     </div>
   );
 };
