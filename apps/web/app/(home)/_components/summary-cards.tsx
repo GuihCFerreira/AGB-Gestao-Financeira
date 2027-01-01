@@ -1,7 +1,7 @@
 import SummaryCard from "@/app/_components/summary-card";
 import { PENDING_LABEL } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
-import type { Dashboard, Period } from "@finance-ai/shared";
+import type { Dashboard, Period } from "@agb-finance/shared";
 import { PiggyBankIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import BalanceCard from "./balance-card";
 

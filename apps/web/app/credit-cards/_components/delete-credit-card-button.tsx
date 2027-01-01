@@ -13,7 +13,7 @@ import {
   AlertDialogTrigger,
 } from "@/app/_components/ui/alert-dialog";
 import { Button } from "@/app/_components/ui/button";
-import type { CreditCard } from "@finance-ai/shared";
+import type { CreditCard } from "@agb-finance/shared";
 import { TrashIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";

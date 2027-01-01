@@ -7,5 +7,5 @@ export default defineConfig({
   clean: true,
   sourcemap: true,
   // O pacote compartilhado é TypeScript puro, então entra no bundle.
-  noExternal: ["@finance-ai/shared"],
+  noExternal: ["@agb-finance/shared"],
 });

@@ -2,7 +2,7 @@ import {
   AI_PLAN_CYCLE_HOURS,
   AI_PLANS_PER_CYCLE,
   type AiPlanQuota,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { getUsage, inCurrentCycle, lockUsage } from "../../lib/ai-usage";
 

@@ -14,15 +14,15 @@ const LoginPage = async () => {
       <div className="mx-auto flex h-full max-w-[550px] flex-col p-5 sm:p-8 lg:overflow-y-auto">
         <div className="my-auto">
           <Image
-            alt="Finance AI"
+            alt="AGB Finance"
             src="/logo.svg"
-            width={173}
+            width={201}
             height={39}
             className="mb-8"
           />
           <h1 className="mb-3 text-3xl font-bold sm:text-4xl">Bem-vindo</h1>
           <p className="text-muted-foreground mb-8">
-            A Finance AI é uma plataforma de gestão financeira que utiliza IA
+            A AGB Finance é uma plataforma de gestão financeira que utiliza IA
             para monitorar suas movimentações, e oferecer insights
             personalizados, facilitando o controle do seu orçamento.
           </p>
@@ -37,7 +37,7 @@ const LoginPage = async () => {
 
       <div className="relative hidden h-full w-full lg:block">
         <Image
-          src="/login.png"
+          src="/login-cover.png"
           alt=""
           fill
           priority

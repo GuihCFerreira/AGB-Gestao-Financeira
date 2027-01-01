@@ -1,4 +1,4 @@
-import type { Category, Transaction } from "@finance-ai/shared";
+import type { Category, Transaction } from "@agb-finance/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   asUser,

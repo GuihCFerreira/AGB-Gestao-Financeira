@@ -1,4 +1,4 @@
-# Finance AI
+# AGB Finance
 
 Plataforma de gestão financeira pessoal. Você registra receitas, despesas e investimentos, acompanha o mês num dashboard e gera relatórios com dicas personalizadas por IA. Todas as funcionalidades são liberadas para qualquer conta.
 
@@ -222,4 +222,4 @@ No dashboard, cada fatura é um item por pagamento e um único com o que falta p
 | `pnpm db:migrate`              | Aplica as migrations                                                |
 | `pnpm db:studio`               | Abre o Prisma Studio                                                |
 
-Para criar uma migration depois de mudar o schema, rode `pnpm --filter @finance-ai/api db:migrate:dev`.
+Para criar uma migration depois de mudar o schema, rode `pnpm --filter @agb-finance/api db:migrate:dev`.

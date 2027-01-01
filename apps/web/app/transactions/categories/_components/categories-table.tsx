@@ -3,7 +3,7 @@
 import { useCategories } from "@/app/_components/categories-provider";
 import DataCard from "@/app/_components/data-card";
 import { DataTable } from "@/app/_components/ui/data-table";
-import { type Category, CategoryRole } from "@finance-ai/shared";
+import { type Category, CategoryRole } from "@agb-finance/shared";
 import type { ColumnDef } from "@tanstack/react-table";
 import CategoryActions from "./category-actions";
 

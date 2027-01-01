@@ -17,7 +17,7 @@ import {
   transactionFormSchema,
   TransactionPaymentMethod,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { useForm } from "react-hook-form";
 import {
   Form,

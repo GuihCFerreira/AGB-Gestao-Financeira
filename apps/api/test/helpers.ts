@@ -1,5 +1,5 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
-import { CategoryRole } from "@finance-ai/shared";
+import { CategoryRole } from "@agb-finance/shared";
 import { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/app";
 import { parseEnv } from "../src/env";

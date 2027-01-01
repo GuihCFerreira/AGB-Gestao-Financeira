@@ -36,7 +36,7 @@ import type {
   TransactionForm,
   UpdatePurchase,
   UpdateSubscription,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { getEnv } from "./env";
 
 export class ApiError extends Error {

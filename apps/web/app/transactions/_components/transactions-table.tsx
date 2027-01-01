@@ -4,7 +4,7 @@ import DataCard from "@/app/_components/data-card";
 import FilterableTable from "@/app/_components/filterable-table";
 import { TRANSACTION_PAYMENT_METHOD_LABELS } from "@/app/_constants/transactions";
 import { formatCurrency } from "@/app/_utils/currency";
-import { formatDate, type Transaction } from "@finance-ai/shared";
+import { formatDate, type Transaction } from "@agb-finance/shared";
 import { transactionColumns } from "../_columns";
 import TransactionActions from "./transaction-actions";
 import TransactionStatus, {

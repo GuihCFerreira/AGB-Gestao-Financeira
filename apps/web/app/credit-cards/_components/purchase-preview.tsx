@@ -10,7 +10,7 @@ import {
   MAX_INSTALLMENTS,
   PurchaseAmountType,
   type PurchaseForm,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 
 interface PurchasePreviewProps {
   /** O que já foi preenchido no formulário. */

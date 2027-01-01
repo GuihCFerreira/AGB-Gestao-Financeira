@@ -1,4 +1,4 @@
-import { periodSchema } from "@finance-ai/shared";
+import { periodSchema } from "@agb-finance/shared";
 import type { FastifyPluginAsync } from "fastify";
 import type { AppContext } from "../../app";
 import { getDashboard } from "./service";

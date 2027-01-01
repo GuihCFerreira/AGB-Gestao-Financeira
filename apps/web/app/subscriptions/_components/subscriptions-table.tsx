@@ -8,7 +8,7 @@ import {
   formatDate,
   getLastChargeDate,
   type Subscription,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { useMemo } from "react";
 import { getChargeMethod, getSubscriptionColumns } from "../_columns";
 import SubscriptionActions from "./subscription-actions";

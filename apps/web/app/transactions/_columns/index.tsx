@@ -1,6 +1,6 @@
 "use client";
 
-import { formatDate, Transaction } from "@finance-ai/shared";
+import { formatDate, Transaction } from "@agb-finance/shared";
 import { ColumnDef } from "@tanstack/react-table";
 import TransactionTypeBadge from "../_components/type-badge";
 import {

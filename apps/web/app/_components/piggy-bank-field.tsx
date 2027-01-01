@@ -1,4 +1,4 @@
-import type { TransactionForm } from "@finance-ai/shared";
+import type { TransactionForm } from "@agb-finance/shared";
 import type { Control } from "react-hook-form";
 import { usePiggyBanks } from "./piggy-banks-provider";
 import {

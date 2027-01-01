@@ -27,7 +27,7 @@ import {
   type PiggyBank,
   type PiggyBankForm as PiggyBankFormValues,
   piggyBankFormSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PencilIcon, PiggyBankIcon } from "lucide-react";
 import { useRouter } from "next/navigation";

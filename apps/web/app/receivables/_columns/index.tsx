@@ -1,5 +1,5 @@
 import { formatCurrency } from "@/app/_utils/currency";
-import type { Receivable } from "@finance-ai/shared";
+import type { Receivable } from "@agb-finance/shared";
 import { ColumnDef } from "@tanstack/react-table";
 import ReceivableLink from "../_components/receivable-link";
 import ReceivableStatusBadge from "../_components/receivable-status-badge";

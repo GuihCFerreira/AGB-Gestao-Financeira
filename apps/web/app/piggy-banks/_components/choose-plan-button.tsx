@@ -19,7 +19,7 @@ import {
   PIGGY_BANK_PLAN_MODEL_LABELS,
   type PiggyBankPlan,
   startOfDay,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { useTransition } from "react";
 
 interface ChoosePlanButtonProps {

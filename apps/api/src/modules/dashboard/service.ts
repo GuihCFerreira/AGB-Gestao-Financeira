@@ -10,7 +10,7 @@ import {
   toReferenceMonth,
   TransactionPaymentMethod,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { sumAmounts, ZERO } from "../../lib/amounts";
 import { getMyShares } from "../receivables/linked-expense";

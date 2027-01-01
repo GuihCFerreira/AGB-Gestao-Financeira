@@ -5,7 +5,7 @@ import {
   invoicePaymentIdSchema,
   invoicePaymentFormSchema,
   referenceMonthSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import type { AppContext } from "../../app";

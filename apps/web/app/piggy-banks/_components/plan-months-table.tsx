@@ -15,7 +15,7 @@ import {
   type PiggyBankPlanTracking,
   type PlanMonth,
   type PlanProgress,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Undo2Icon } from "lucide-react";
 import ConfirmMonthButton from "./confirm-month-button";

@@ -1,5 +1,5 @@
 import type { ScopeOption } from "@/app/_components/scope-dialog";
-import { type InvoicePurchase, PurchaseScope } from "@finance-ai/shared";
+import { type InvoicePurchase, PurchaseScope } from "@agb-finance/shared";
 
 export const getPurchaseScopeOptions = (
   { hasNext }: InvoicePurchase,

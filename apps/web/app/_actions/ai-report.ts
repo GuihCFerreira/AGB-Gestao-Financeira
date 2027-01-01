@@ -1,6 +1,6 @@
 "use server";
 
-import { type AiReport, type Period, periodSchema } from "@finance-ai/shared";
+import { type AiReport, type Period, periodSchema } from "@agb-finance/shared";
 import { api, ApiError } from "@/app/_lib/api";
 import { revalidatePath } from "next/cache";
 

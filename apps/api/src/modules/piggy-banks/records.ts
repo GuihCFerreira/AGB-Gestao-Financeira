@@ -7,7 +7,7 @@ import {
   startOfDay,
   TransactionPaymentMethod,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { PiggyBank as PiggyBankRecord, Prisma } from "@prisma/client";
 import { ZERO } from "../../lib/amounts";
 import { HttpError } from "../../lib/errors";

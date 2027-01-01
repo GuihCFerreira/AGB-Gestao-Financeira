@@ -12,7 +12,7 @@ import {
   InvoiceStatus,
   startOfDay,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import Link from "next/link";
 import PayInvoiceButton from "./pay-invoice-button";
 import UndoPaymentButton from "./undo-payment-button";

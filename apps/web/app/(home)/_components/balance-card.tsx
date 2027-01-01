@@ -6,7 +6,7 @@ import {
   formatReferenceMonth,
   type Period,
   toReferenceMonth,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { CalendarClockIcon, WalletIcon } from "lucide-react";
 
 interface BalanceCardProps extends Pick<

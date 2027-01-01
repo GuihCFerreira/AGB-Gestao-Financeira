@@ -4,7 +4,7 @@ import {
   type CancelSubscription,
   type Subscription,
   SubscriptionScope,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { BanIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

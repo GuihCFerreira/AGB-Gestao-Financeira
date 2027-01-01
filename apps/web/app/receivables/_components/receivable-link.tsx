@@ -1,5 +1,5 @@
 import { Button } from "@/app/_components/ui/button";
-import type { Receivable } from "@finance-ai/shared";
+import type { Receivable } from "@agb-finance/shared";
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 

@@ -6,7 +6,7 @@ import {
   getTimeLeft,
   type PiggyBank,
   startOfDay,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { CalendarIcon, type LucideIcon, TargetIcon } from "lucide-react";
 
 const Info = ({ icon: Icon, text }: { icon: LucideIcon; text: string }) => (

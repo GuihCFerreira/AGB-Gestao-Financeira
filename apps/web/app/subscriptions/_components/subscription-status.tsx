@@ -1,5 +1,5 @@
 import { Badge } from "@/app/_components/ui/badge";
-import type { Subscription } from "@finance-ai/shared";
+import type { Subscription } from "@agb-finance/shared";
 
 interface SubscriptionStatusProps {
   subscription: Subscription;

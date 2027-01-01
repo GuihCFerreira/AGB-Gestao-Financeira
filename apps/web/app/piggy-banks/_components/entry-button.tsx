@@ -32,7 +32,7 @@ import {
   type PiggyBank,
   type PiggyBankEntryForm,
   piggyBankEntryFormSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDownToLineIcon, ArrowUpFromLineIcon } from "lucide-react";
 import { useState } from "react";

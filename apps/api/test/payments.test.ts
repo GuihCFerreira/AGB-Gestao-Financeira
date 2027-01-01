@@ -5,7 +5,7 @@ import {
   type Subscription,
   SubscriptionScope,
   type Transaction,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import {
   afterAll,
   afterEach,

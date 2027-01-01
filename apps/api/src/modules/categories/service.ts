@@ -5,7 +5,7 @@ import {
   isCategoryAllowed,
   isCategoryDeletable,
   type TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
 

@@ -10,7 +10,7 @@ import {
   type PiggyBankPlan,
   startOfDay,
   sumMoney,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { ReactNode } from "react";
 
 /** Modelo do plano e de onde vieram os valores. */

@@ -1,5 +1,5 @@
 import { Badge } from "@/app/_components/ui/badge";
-import { ReceivableStatus } from "@finance-ai/shared";
+import { ReceivableStatus } from "@agb-finance/shared";
 
 const STATUS_BADGES = {
   [ReceivableStatus.OPEN]: { label: "Aberta", className: "text-red-500" },

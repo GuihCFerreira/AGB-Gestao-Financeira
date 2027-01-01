@@ -1,4 +1,4 @@
-import type { Transaction } from "@finance-ai/shared";
+import type { Transaction } from "@agb-finance/shared";
 import type { Prisma } from "@prisma/client";
 
 export const transactionInclude = {

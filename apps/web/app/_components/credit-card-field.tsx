@@ -1,4 +1,4 @@
-import type { CreditCard } from "@finance-ai/shared";
+import type { CreditCard } from "@agb-finance/shared";
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import {
   FormControl,

@@ -1,7 +1,7 @@
 import { Button } from "@/app/_components/ui/button";
 import { Input } from "@/app/_components/ui/input";
 import { formatCurrency } from "@/app/_utils/currency";
-import { formatDate, type ReceivableExpense } from "@finance-ai/shared";
+import { formatDate, type ReceivableExpense } from "@agb-finance/shared";
 import { useState } from "react";
 
 const normalize = (text: string) =>

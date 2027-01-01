@@ -26,7 +26,7 @@ import {
   type Category,
   type CategoryForm as CategoryFormValues,
   categoryFormSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";

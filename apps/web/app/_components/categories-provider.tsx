@@ -5,7 +5,7 @@ import {
   CategoryRole,
   isCategoryAllowed,
   type TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { createContext, type ReactNode, useContext } from "react";
 
 const CategoriesContext = createContext<Category[] | null>(null);

@@ -3,7 +3,7 @@ import {
   type PiggyBankPlanModel,
   type PiggyBankPlanTexts,
   type PlanGoal,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { FastifyBaseLogger } from "fastify";
 import { z } from "zod";
 import {

@@ -1,4 +1,4 @@
-import type { CreditCard, Subscription } from "@finance-ai/shared";
+import type { CreditCard, Subscription } from "@agb-finance/shared";
 import CancelSubscriptionButton from "./cancel-subscription-button";
 import EditSubscriptionButton from "./edit-subscription-button";
 

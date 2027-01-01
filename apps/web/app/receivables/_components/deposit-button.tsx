@@ -12,7 +12,7 @@ import {
 } from "@/app/_components/ui/dialog";
 import { formatCurrency } from "@/app/_utils/currency";
 import { runAction } from "@/app/_utils/run-action";
-import { type Receivable, ReceivableDepositMode } from "@finance-ai/shared";
+import { type Receivable, ReceivableDepositMode } from "@agb-finance/shared";
 import { WalletIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 

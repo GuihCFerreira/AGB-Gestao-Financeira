@@ -1,7 +1,7 @@
 import { deleteCategory } from "@/app/_actions/categories";
 import ConfirmButton from "@/app/_components/confirm-button";
 import { runAction } from "@/app/_utils/run-action";
-import { type Category, isCategoryDeletable } from "@finance-ai/shared";
+import { type Category, isCategoryDeletable } from "@agb-finance/shared";
 import { TrashIcon } from "lucide-react";
 import UpsertCategoryButton from "./upsert-category-button";
 

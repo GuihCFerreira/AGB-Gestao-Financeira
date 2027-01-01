@@ -7,7 +7,7 @@ import {
   getPlanStartMonths,
   type PiggyBankPlan,
   type PiggyBankPlanTracking,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import ConfirmMonthButton from "./confirm-month-button";
 import DeletePlanButton from "./delete-plan-button";
 import { PlanHeader, PlanNotes, PlanStats } from "./plan-card";

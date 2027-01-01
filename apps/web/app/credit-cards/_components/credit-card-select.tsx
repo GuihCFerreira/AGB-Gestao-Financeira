@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/app/_components/ui/select";
-import type { CreditCard } from "@finance-ai/shared";
+import type { CreditCard } from "@agb-finance/shared";
 import { useRouter } from "next/navigation";
 
 interface CreditCardSelectProps {

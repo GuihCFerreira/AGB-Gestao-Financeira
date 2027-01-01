@@ -4,7 +4,7 @@ import {
   type InvoicePaymentForm,
   InvoiceStatus,
   toCents,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { type CreditCard, Prisma, type PrismaClient } from "@prisma/client";
 import { ZERO } from "../../lib/amounts";
 import { HttpError } from "../../lib/errors";

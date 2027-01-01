@@ -4,7 +4,7 @@ import {
   getToday,
   type PiggyBankDetails,
   sumMoney,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { subHours } from "date-fns";
 import {
   afterAll,

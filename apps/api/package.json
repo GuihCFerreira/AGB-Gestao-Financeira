@@ -1,5 +1,5 @@
 {
-  "name": "@finance-ai/api",
+  "name": "@agb-finance/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -25,7 +25,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@finance-ai/shared": "workspace:*",
+    "@agb-finance/shared": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "tsup": "^8.5.0",

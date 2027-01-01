@@ -3,7 +3,7 @@ import {
   getOpenInvoiceMonth,
   referenceMonthSchema,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { redirect } from "next/navigation";
 import PageShell from "../_components/page-shell";
 import {

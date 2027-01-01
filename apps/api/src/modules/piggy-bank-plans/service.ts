@@ -9,7 +9,7 @@ import {
   type PiggyBankPlan,
   type PiggyBankPlanForm,
   toPlanGoal,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type {
   PiggyBankPlan as PiggyBankPlanRecord,
   Prisma,

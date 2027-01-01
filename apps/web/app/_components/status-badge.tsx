@@ -1,4 +1,4 @@
-import { TransactionType } from "@finance-ai/shared";
+import { TransactionType } from "@agb-finance/shared";
 import { PENDING_LABEL, SETTLED_LABEL } from "@/app/_constants/transactions";
 import { Badge } from "./ui/badge";
 

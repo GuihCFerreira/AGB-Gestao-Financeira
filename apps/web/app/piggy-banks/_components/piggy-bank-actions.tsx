@@ -7,7 +7,7 @@ import {
 import ConfirmButton from "@/app/_components/confirm-button";
 import { Button } from "@/app/_components/ui/button";
 import { runAction } from "@/app/_utils/run-action";
-import type { PiggyBank } from "@finance-ai/shared";
+import type { PiggyBank } from "@agb-finance/shared";
 import { ArchiveIcon, ArchiveRestoreIcon, TrashIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";

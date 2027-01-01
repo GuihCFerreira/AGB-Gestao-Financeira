@@ -1,4 +1,4 @@
-import type { TransactionType } from "@finance-ai/shared";
+import type { TransactionType } from "@agb-finance/shared";
 import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { useCategoryOptions } from "./categories-provider";
 import {

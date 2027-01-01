@@ -9,7 +9,7 @@ import {
   formatDate,
   type Receivable,
   receivableIdSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { ChevronLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";

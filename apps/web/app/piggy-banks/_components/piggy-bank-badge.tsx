@@ -1,5 +1,5 @@
 import { Badge } from "@/app/_components/ui/badge";
-import { getPiggyBankProgress, type PiggyBank } from "@finance-ai/shared";
+import { getPiggyBankProgress, type PiggyBank } from "@agb-finance/shared";
 
 const PiggyBankBadge = ({ piggyBank }: { piggyBank: PiggyBank }) => {
   const isCompleted = getPiggyBankProgress(piggyBank)?.isCompleted;

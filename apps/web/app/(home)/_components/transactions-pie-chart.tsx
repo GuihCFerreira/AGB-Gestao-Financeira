@@ -9,8 +9,8 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/app/_components/ui/chart";
-import { TransactionType } from "@finance-ai/shared";
-import { TransactionPercentagePerType } from "@finance-ai/shared";
+import { TransactionType } from "@agb-finance/shared";
+import { TransactionPercentagePerType } from "@agb-finance/shared";
 import { PiggyBankIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import PercentageItem from "./percentage-item";
 

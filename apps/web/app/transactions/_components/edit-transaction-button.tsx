@@ -2,7 +2,7 @@
 
 import { Button } from "@/app/_components/ui/button";
 import UpsertDialogTransaction from "@/app/_components/upsert-transaction-dialog";
-import { Transaction } from "@finance-ai/shared";
+import { Transaction } from "@agb-finance/shared";
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 

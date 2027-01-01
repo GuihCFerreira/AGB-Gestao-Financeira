@@ -52,7 +52,7 @@ import {
   piggyBankPlanFormSchema,
   startOfDay,
   toPlanGoal,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarRangeIcon, Loader2Icon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";

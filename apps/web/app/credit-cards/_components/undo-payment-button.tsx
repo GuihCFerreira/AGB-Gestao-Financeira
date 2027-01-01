@@ -18,7 +18,7 @@ import {
   formatDate,
   type InvoicePayment,
   startOfDay,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { Undo2Icon } from "lucide-react";
 import { toast } from "sonner";
 

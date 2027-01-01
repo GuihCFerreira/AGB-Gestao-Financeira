@@ -1,6 +1,6 @@
 import StatusBadge from "@/app/_components/status-badge";
 import { PENDING_LABEL, SETTLED_LABEL } from "@/app/_constants/transactions";
-import { type Transaction, TransactionType } from "@finance-ai/shared";
+import { type Transaction, TransactionType } from "@agb-finance/shared";
 
 const INVOICE_LABEL = "Na fatura";
 

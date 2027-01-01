@@ -13,7 +13,7 @@ import {
   piggyBankPlanFormSchema,
   piggyBankPlanIdSchema,
   transactionIdSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { api, returnConflict } from "@/app/_lib/api";

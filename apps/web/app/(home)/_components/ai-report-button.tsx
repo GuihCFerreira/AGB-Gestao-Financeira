@@ -22,7 +22,7 @@ import {
   formatReferenceMonth,
   getReportWaitMessage,
   type Period,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Markdown from "react-markdown";

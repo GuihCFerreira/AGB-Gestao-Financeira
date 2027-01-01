@@ -17,7 +17,7 @@ import {
   TransactionPaymentMethod,
   TransactionType,
   type UpdateSubscription,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type {
   Category,
   CreditCard,

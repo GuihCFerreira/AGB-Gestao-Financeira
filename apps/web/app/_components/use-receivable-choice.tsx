@@ -2,7 +2,7 @@ import {
   type ReceivableImpact,
   type ReceivableImpactOption,
   ReceivableUpdate,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { useState } from "react";
 import { formatCurrency } from "../_utils/currency";
 import {

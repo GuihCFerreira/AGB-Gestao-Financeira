@@ -23,7 +23,7 @@ import {
 } from "@/app/_components/ui/select";
 import { formatCurrency } from "@/app/_utils/currency";
 import { runAction } from "@/app/_utils/run-action";
-import type { Transaction } from "@finance-ai/shared";
+import type { Transaction } from "@agb-finance/shared";
 import { PiggyBankIcon } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 

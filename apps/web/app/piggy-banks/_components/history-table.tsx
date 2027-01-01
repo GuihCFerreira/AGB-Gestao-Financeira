@@ -9,7 +9,7 @@ import {
   formatDate,
   type Transaction,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowDownToLineIcon, ArrowUpFromLineIcon } from "lucide-react";
 

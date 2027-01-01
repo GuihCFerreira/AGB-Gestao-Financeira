@@ -1,6 +1,6 @@
 "use client";
 
-import type { PiggyBank } from "@finance-ai/shared";
+import type { PiggyBank } from "@agb-finance/shared";
 import { createContext, type ReactNode, useContext } from "react";
 
 const PiggyBanksContext = createContext<PiggyBank[] | null>(null);

@@ -33,7 +33,7 @@ import {
   ReceivableSplit,
   splitReceivable,
   sumMoney,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";

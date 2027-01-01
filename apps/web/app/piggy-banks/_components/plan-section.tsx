@@ -8,7 +8,7 @@ import {
   sumMoney,
   toCents,
   toPlanGoal,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import ActivePlan from "./active-plan";
 import ChoosePlanButton from "./choose-plan-button";
 import GeneratePlansButton from "./generate-plans-button";

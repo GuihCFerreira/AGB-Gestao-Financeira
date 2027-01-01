@@ -1,4 +1,4 @@
-import type { InvoiceItem } from "@finance-ai/shared";
+import type { InvoiceItem } from "@agb-finance/shared";
 
 const InvoiceItemKind = {
   SINGLE: "SINGLE",

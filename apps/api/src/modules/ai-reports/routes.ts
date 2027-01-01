@@ -3,7 +3,7 @@ import {
   getReportWaitMessage,
   periodSchema,
   toReferenceMonth,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { FastifyPluginAsync, FastifyReply } from "fastify";
 import type { AppContext } from "../../app";
 import { AssistantError } from "../../lib/assistant";

@@ -1,5 +1,5 @@
 import { Badge } from "@/app/_components/ui/badge";
-import { Transaction, TransactionType } from "@finance-ai/shared";
+import { Transaction, TransactionType } from "@agb-finance/shared";
 import { CircleIcon } from "lucide-react";
 
 interface TransactionTypeBadgeProps {

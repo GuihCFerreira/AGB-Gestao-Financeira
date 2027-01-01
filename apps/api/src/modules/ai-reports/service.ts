@@ -3,7 +3,7 @@ import {
   getMonthDateRange,
   type Period,
   toReferenceMonth,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { Transaction } from "@prisma/client";
 import type { FastifyBaseLogger } from "fastify";
 import type { AppContext } from "../../app";

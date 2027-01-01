@@ -12,7 +12,7 @@ import {
   startOfDay,
   TransactionPaymentMethod,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
 import {

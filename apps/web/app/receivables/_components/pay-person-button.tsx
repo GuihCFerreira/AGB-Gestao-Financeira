@@ -19,7 +19,7 @@ import {
   getToday,
   receivablePaymentSchema,
   type ReceivablePerson,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { CheckIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 

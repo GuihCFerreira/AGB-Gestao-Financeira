@@ -1,4 +1,4 @@
-import { categoryFormSchema, categoryIdSchema } from "@finance-ai/shared";
+import { categoryFormSchema, categoryIdSchema } from "@agb-finance/shared";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
 import type { AppContext } from "../../app";

@@ -1,5 +1,5 @@
 {
-  "name": "finance-ai-monorepo",
+  "name": "agb-finance-monorepo",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@11.25.0",
@@ -17,8 +17,8 @@
     "format:check": "prettier --check .",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:migrate": "pnpm --filter @finance-ai/api db:migrate",
-    "db:studio": "pnpm --filter @finance-ai/api db:studio",
+    "db:migrate": "pnpm --filter @agb-finance/api db:migrate",
+    "db:studio": "pnpm --filter @agb-finance/api db:studio",
     "prepare": "husky"
   },
   "devDependencies": {

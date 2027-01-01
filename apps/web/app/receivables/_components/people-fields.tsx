@@ -12,7 +12,7 @@ import {
   type ReceivableForm,
   type ReceivablePerson,
   ReceivableSplit,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
 

@@ -6,7 +6,7 @@ import {
   type PiggyBankForm,
   type PiggyBankSummary,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import type { AppContext } from "../../app";
 import { sumAmounts } from "../../lib/amounts";

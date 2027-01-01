@@ -1,5 +1,5 @@
 import { Button } from "@/app/_components/ui/button";
-import { type Transaction, TransactionType } from "@finance-ai/shared";
+import { type Transaction, TransactionType } from "@agb-finance/shared";
 import { CreditCardIcon, HandCoinsIcon } from "lucide-react";
 import Link from "next/link";
 import DeleteTransactionButton from "./delete-transaction-button";

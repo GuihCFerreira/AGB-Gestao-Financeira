@@ -10,7 +10,7 @@ import {
   subscriptionIdSchema,
   type UpdateSubscription,
   updateSubscriptionSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { revalidatePath } from "next/cache";
 import { api, returnConflict } from "@/app/_lib/api";
 

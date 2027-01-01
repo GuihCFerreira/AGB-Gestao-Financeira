@@ -1,5 +1,5 @@
 import { Button } from "@/app/_components/ui/button";
-import type { CreditCard, Subscription } from "@finance-ai/shared";
+import type { CreditCard, Subscription } from "@agb-finance/shared";
 import { PencilIcon } from "lucide-react";
 import { useState } from "react";
 import UpsertSubscriptionDialog from "./upsert-subscription-dialog";

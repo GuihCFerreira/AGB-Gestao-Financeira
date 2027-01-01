@@ -11,7 +11,7 @@ const mulish = Mulish({
 });
 
 export const metadata: Metadata = {
-  title: "Finance AI",
+  title: "AGB Finance",
   description:
     "Plataforma de gestão financeira que usa IA para monitorar suas movimentações e oferecer insights personalizados.",
   icons: ["/favicon.svg"],

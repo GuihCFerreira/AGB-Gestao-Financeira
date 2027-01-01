@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/app/_components/ui/dialog";
-import type { CreditCard } from "@finance-ai/shared";
+import type { CreditCard } from "@agb-finance/shared";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import CreditCardForm from "./credit-card-form";

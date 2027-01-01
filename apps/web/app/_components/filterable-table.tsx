@@ -1,6 +1,6 @@
 "use client";
 
-import { isBetweenDays } from "@finance-ai/shared";
+import { isBetweenDays } from "@agb-finance/shared";
 import { type ComponentProps, useMemo } from "react";
 import { ALL, useTableFilters } from "./table-filters";
 import { DataTable } from "./ui/data-table";

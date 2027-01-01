@@ -25,7 +25,7 @@ import {
   type CreditCard,
   type CreditCardForm as CreditCardFormValues,
   creditCardFormSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";

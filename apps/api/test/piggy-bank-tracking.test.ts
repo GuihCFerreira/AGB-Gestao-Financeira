@@ -8,7 +8,7 @@ import {
   type PiggyBankDetails,
   sumMoney,
   type Transaction,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {
   asUser,

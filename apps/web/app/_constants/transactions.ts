@@ -1,4 +1,4 @@
-import { TransactionPaymentMethod, TransactionType } from "@finance-ai/shared";
+import { TransactionPaymentMethod, TransactionType } from "@agb-finance/shared";
 
 export const TRANSACTION_PAYMENT_METHOD_ICONS = {
   [TransactionPaymentMethod.CREDIT_CARD]: "/credit-card.svg",

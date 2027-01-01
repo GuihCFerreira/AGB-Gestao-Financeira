@@ -14,7 +14,7 @@ import {
 } from "@/app/_components/ui/alert-dialog";
 import { formatCurrency } from "@/app/_utils/currency";
 import { runAction } from "@/app/_utils/run-action";
-import { type DashboardEntry, formatDate } from "@finance-ai/shared";
+import { type DashboardEntry, formatDate } from "@agb-finance/shared";
 import type { ReactNode } from "react";
 
 interface SettleEntryButtonProps {

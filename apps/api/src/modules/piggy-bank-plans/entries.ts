@@ -8,7 +8,7 @@ import {
   sumMoney,
   toCents,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type {
   PiggyBankPlan as PiggyBankPlanRecord,
   Prisma,

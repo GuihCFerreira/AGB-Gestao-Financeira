@@ -1,7 +1,7 @@
 import { CardContent, CardHeader, CardTitle } from "@/app/_components/ui/card";
 import { Progress } from "@/app/_components/ui/progress";
 import { ScrollArea } from "@/app/_components/ui/scroll-area";
-import { TotalExpensePerCategory } from "@finance-ai/shared";
+import { TotalExpensePerCategory } from "@agb-finance/shared";
 
 interface ExpensesPerCategoryProps {
   expensesPerCategory: TotalExpensePerCategory[];

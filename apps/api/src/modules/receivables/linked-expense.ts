@@ -11,7 +11,7 @@ import {
   splitReceivable,
   sumMoney,
   toCents,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
 import { findReceivables, lockExpense, lockReceivable } from "./records";

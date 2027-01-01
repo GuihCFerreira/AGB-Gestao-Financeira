@@ -5,7 +5,7 @@ import { ScrollArea } from "@/app/_components/ui/scroll-area";
 import { api, ApiError } from "@/app/_lib/api";
 import { formatCurrency } from "@/app/_utils/currency";
 import { auth } from "@clerk/nextjs/server";
-import { type PiggyBankDetails, piggyBankIdSchema } from "@finance-ai/shared";
+import { type PiggyBankDetails, piggyBankIdSchema } from "@agb-finance/shared";
 import { ChevronLeftIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";

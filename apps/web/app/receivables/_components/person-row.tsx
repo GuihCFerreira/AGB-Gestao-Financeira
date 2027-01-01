@@ -5,7 +5,7 @@ import {
   type Receivable,
   type ReceivablePerson,
   startOfDay,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import PersonActions from "./person-actions";
 
 const getPersonStatus = ({ paidOn, depositId }: ReceivablePerson) => {

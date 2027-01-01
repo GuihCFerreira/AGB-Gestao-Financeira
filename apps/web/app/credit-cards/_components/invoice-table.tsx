@@ -8,7 +8,7 @@ import {
   type CreditCard,
   formatDate,
   type InvoiceItem,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { useMemo } from "react";
 import { getInvoiceColumns } from "../_columns";
 import InvoiceItemActions from "./invoice-item-actions";

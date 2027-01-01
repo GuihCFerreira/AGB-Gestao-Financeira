@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/app/_components/ui/button";
-import type { ReceivableExpense } from "@finance-ai/shared";
+import type { ReceivableExpense } from "@agb-finance/shared";
 import { HandCoinsIcon } from "lucide-react";
 import { useState } from "react";
 import UpsertReceivableDialog from "./upsert-receivable-dialog";

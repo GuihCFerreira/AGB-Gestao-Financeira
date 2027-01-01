@@ -4,7 +4,7 @@ import {
   getCurrentPeriod,
   periodSchema,
   toReferenceMonth,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { redirect } from "next/navigation";
 import MonthNavigation from "../_components/month-navigation";
 import PageShell from "../_components/page-shell";

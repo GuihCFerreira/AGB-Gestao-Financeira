@@ -50,10 +50,10 @@ const Navbar = () => {
         <div className="flex items-center gap-10">
           <Image
             src="/logo.svg"
-            alt="Finance AI"
-            width={173}
+            alt="AGB Finance"
+            width={201}
             height={39}
-            className="h-8 w-auto lg:h-[39px]"
+            className="h-8 w-auto xl:h-[39px]"
           />
           <nav className="hidden items-center gap-6 lg:flex xl:gap-10">
             {[...MAIN_LINKS, ...MENU_LINKS].map(({ href, label }) => (

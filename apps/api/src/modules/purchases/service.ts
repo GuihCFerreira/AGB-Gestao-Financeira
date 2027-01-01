@@ -14,7 +14,7 @@ import {
   TransactionPaymentMethod,
   TransactionType,
   type UpdatePurchase,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { CreditCard, Prisma, PrismaClient } from "@prisma/client";
 import { HttpError } from "../../lib/errors";
 import { assertCategory } from "../categories/service";

@@ -1,4 +1,4 @@
-import type { Subscription } from "@finance-ai/shared";
+import type { Subscription } from "@agb-finance/shared";
 
 /** Por que o lançamento atual não pode ser alterado, se for o caso. */
 export const getCurrentBlockedReason = ({

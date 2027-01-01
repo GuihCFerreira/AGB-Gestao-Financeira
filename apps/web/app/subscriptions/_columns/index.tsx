@@ -4,7 +4,7 @@ import {
   formatDate,
   getLastChargeDate,
   type Subscription,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { ColumnDef } from "@tanstack/react-table";
 import SubscriptionActions from "../_components/subscription-actions";
 import SubscriptionStatus from "../_components/subscription-status";

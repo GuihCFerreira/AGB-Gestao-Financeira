@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/app/_components/ui/button";
-import type { CreditCard } from "@finance-ai/shared";
+import type { CreditCard } from "@agb-finance/shared";
 import { RepeatIcon } from "lucide-react";
 import { useState } from "react";
 import UpsertSubscriptionDialog from "./upsert-subscription-dialog";

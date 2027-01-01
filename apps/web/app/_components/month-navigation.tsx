@@ -1,4 +1,4 @@
-import { formatReferenceMonth } from "@finance-ai/shared";
+import { formatReferenceMonth } from "@agb-finance/shared";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";

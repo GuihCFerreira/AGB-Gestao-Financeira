@@ -4,7 +4,7 @@ import { deleteReceivable } from "@/app/_actions/receivables";
 import ConfirmButton from "@/app/_components/confirm-button";
 import { Button } from "@/app/_components/ui/button";
 import { runAction } from "@/app/_utils/run-action";
-import type { Receivable, ReceivableExpense } from "@finance-ai/shared";
+import type { Receivable, ReceivableExpense } from "@agb-finance/shared";
 import { PencilIcon, TrashIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

@@ -8,7 +8,7 @@ import {
 import ConfirmButton from "@/app/_components/confirm-button";
 import { formatCurrency } from "@/app/_utils/currency";
 import { runAction } from "@/app/_utils/run-action";
-import type { Receivable, ReceivablePerson } from "@finance-ai/shared";
+import type { Receivable, ReceivablePerson } from "@agb-finance/shared";
 import { Undo2Icon, UserMinusIcon } from "lucide-react";
 import PayPersonButton from "./pay-person-button";
 

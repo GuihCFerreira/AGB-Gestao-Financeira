@@ -10,7 +10,7 @@ import {
   getCurrentPeriod,
   type Period,
   toReferenceMonth,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { ChevronLeftIcon, ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";

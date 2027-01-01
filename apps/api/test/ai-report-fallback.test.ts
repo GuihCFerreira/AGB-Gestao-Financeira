@@ -2,7 +2,7 @@ import {
   type AiReport,
   type AiReportQuota,
   getCurrentPeriod,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import {
   afterAll,
   afterEach,

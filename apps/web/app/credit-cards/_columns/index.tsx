@@ -4,7 +4,7 @@ import {
   type CreditCard,
   formatDate,
   type InvoiceItem,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { ColumnDef } from "@tanstack/react-table";
 import InvoiceItemActions from "../_components/invoice-item-actions";
 import { getInvoiceItemType } from "../_components/invoice-item-type";

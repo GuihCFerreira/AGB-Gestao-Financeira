@@ -8,7 +8,7 @@ import {
   transactionBodySchema,
   transactionIdSchema,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { Prisma } from "@prisma/client";
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";

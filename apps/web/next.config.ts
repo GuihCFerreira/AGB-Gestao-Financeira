@@ -19,7 +19,7 @@ const getNextConfig = (phase: string): NextConfig => ({
   // Pasta própria, para o build não estragar os arquivos do `pnpm dev` aberto.
   distDir: phase === PHASE_DEVELOPMENT_SERVER ? ".next-dev" : ".next",
   poweredByHeader: false,
-  transpilePackages: ["@finance-ai/shared"],
+  transpilePackages: ["@agb-finance/shared"],
   webpack(config) {
     config.infrastructureLogging = { level: "error" };
     return config;

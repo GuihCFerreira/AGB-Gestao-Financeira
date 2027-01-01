@@ -3,7 +3,7 @@
 import DataCard from "@/app/_components/data-card";
 import { DataTable } from "@/app/_components/ui/data-table";
 import { formatCurrency } from "@/app/_utils/currency";
-import type { Receivable } from "@finance-ai/shared";
+import type { Receivable } from "@agb-finance/shared";
 import { receivableColumns } from "../_columns";
 import ReceivableLink from "./receivable-link";
 import ReceivableStatusBadge from "./receivable-status-badge";

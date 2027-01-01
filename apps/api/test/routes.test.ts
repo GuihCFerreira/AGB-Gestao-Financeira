@@ -3,7 +3,7 @@ import {
   type Dashboard,
   getCurrentPeriod,
   type Transaction,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { subHours } from "date-fns";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import {

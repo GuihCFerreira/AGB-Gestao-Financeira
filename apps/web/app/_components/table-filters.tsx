@@ -1,6 +1,6 @@
 "use client";
 
-import type { TransactionType } from "@finance-ai/shared";
+import type { TransactionType } from "@agb-finance/shared";
 import { ChevronDownIcon, ListFilterIcon, XIcon } from "lucide-react";
 import {
   createContext,

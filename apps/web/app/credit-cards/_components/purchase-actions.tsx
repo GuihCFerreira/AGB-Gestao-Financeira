@@ -7,7 +7,7 @@ import {
   type InvoiceItem,
   type InvoicePurchase,
   PurchaseScope,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { PencilIcon, TrashIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

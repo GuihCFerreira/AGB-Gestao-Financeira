@@ -30,7 +30,7 @@ import {
   type Invoice,
   type InvoicePaymentForm,
   invoicePaymentFormSchema,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleDollarSignIcon } from "lucide-react";
 import { useState } from "react";

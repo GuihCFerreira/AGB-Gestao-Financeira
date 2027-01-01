@@ -1,5 +1,5 @@
 import { Button } from "@/app/_components/ui/button";
-import type { CreditCard, InvoiceItem } from "@finance-ai/shared";
+import type { CreditCard, InvoiceItem } from "@agb-finance/shared";
 import Link from "next/link";
 import PurchaseActions from "./purchase-actions";
 

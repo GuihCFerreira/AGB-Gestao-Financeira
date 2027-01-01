@@ -4,7 +4,7 @@ import {
   ReceivableExpenseType,
   type ReceivableForm,
   summarizeReceivable,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type { Prisma } from "@prisma/client";
 import { sumAmounts } from "../../lib/amounts";
 import { HttpError } from "../../lib/errors";

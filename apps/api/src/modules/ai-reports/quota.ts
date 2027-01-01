@@ -5,7 +5,7 @@ import {
   type AiReportQuota,
   formatDateTime,
   getReportWaitMessage,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import type {
   AiReport as AiReportRecord,
   Prisma,

@@ -8,7 +8,7 @@ import {
   type PiggyBank,
   type PiggyBankSort,
   sortPiggyBanks,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import { PiggyBankIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";

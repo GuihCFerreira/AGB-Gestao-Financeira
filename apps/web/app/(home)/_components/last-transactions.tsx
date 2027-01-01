@@ -13,7 +13,7 @@ import {
   DashboardEntryStatus,
   formatDate,
   TransactionType,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import Image from "next/image";
 import Link from "next/link";
 import SettleEntryButton from "./settle-entry-button";

@@ -3,7 +3,7 @@ import {
   formatDate,
   type Subscription,
   SubscriptionScope,
-} from "@finance-ai/shared";
+} from "@agb-finance/shared";
 import {
   afterAll,
   afterEach,
