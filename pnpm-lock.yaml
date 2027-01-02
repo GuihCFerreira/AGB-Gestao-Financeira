@@ -52,8 +52,8 @@ importers:
         specifier: ^3.4.2
         version: 3.10.3
       prettier-plugin-tailwindcss:
-        specifier: ^0.6.9
-        version: 0.6.14(prettier@3.10.3)
+        specifier: ^0.8.1
+        version: 0.8.1(prettier@3.10.3)
       turbo:
         specifier: ^2.11.0
         version: 2.11.18
@@ -99,16 +99,16 @@ importers:
         version: 9.39.5(jiti@2.6.1)(supports-color@7.2.0)
       tsup:
         specifier: ^8.5.0
-        version: 8.5.1(jiti@2.6.1)(postcss@8.5.35)(supports-color@7.2.0)(tsx@4.23.16)(typescript@5.9.3)(yaml@2.9.1)
+        version: 8.5.1(jiti@2.6.1)(postcss@8.5.35)(supports-color@7.2.0)(tsx@4.23.18)(typescript@5.9.3)(yaml@2.9.1)
       tsx:
-        specifier: ^4.19.2
-        version: 4.23.16
+        specifier: ^4.23.18
+        version: 4.23.18
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
       vitest:
         specifier: ^5.1.0
-        version: 5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1))
 
   apps/web:
     dependencies:
@@ -125,8 +125,8 @@ importers:
         specifier: ^1.48.0
         version: 1.48.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)
       '@hookform/resolvers':
-        specifier: ^7.0.0
-        version: 7.0.37(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.21.0))(ajv@8.21.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
+        specifier: ^7.1.0
+        version: 7.1.0(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.21.0))(ajv@8.21.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)
       '@radix-ui/react-alert-dialog':
         specifier: ^1.1.4
         version: 1.2.8(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -201,7 +201,7 @@ importers:
         version: 2.6.2
       tailwindcss-animate:
         specifier: ^1.0.7
-        version: 1.0.7(tailwindcss@3.4.19(tsx@4.23.16)(yaml@2.9.1))
+        version: 1.0.7(tailwindcss@3.4.19(tsx@4.23.18)(yaml@2.9.1))
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -211,7 +211,7 @@ importers:
         version: 3.3.7(supports-color@7.2.0)
       '@tailwindcss/typography':
         specifier: ^0.5.15
-        version: 0.5.20(tailwindcss@3.4.19(tsx@4.23.16)(yaml@2.9.1))
+        version: 0.5.20(tailwindcss@3.4.19(tsx@4.23.18)(yaml@2.9.1))
       '@types/node':
         specifier: 'catalog:'
         version: 22.20.8
@@ -232,7 +232,7 @@ importers:
         version: 8.5.35
       tailwindcss:
         specifier: ^3.4.1
-        version: 3.4.19(tsx@4.23.16)(yaml@2.9.1)
+        version: 3.4.19(tsx@4.23.18)(yaml@2.9.1)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -251,7 +251,7 @@ importers:
         version: 5.9.3
       vitest:
         specifier: ^5.1.0
-        version: 5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1))
 
 packages:
 
@@ -876,8 +876,8 @@ packages:
   '@formkit/auto-animate@0.8.4':
     resolution: {integrity: sha512-DHHC01EJ1p70Q0z/ZFRBIY8NDnmfKccQoyoM84Tgb6omLMat6jivCdf272Y8k3nf4Lzdin/Y4R9q8uFtU0GbnA==}
 
-  '@hookform/resolvers@7.0.37':
-    resolution: {integrity: sha512-VyFiY4uLCHhAfnBITCWR8TyqpMW64XCdQtKCupKw5EuqtGxd8juB+x6Z64krQLiFp/kJKej6zDQBTABCE4Ah/A==}
+  '@hookform/resolvers@7.1.0':
+    resolution: {integrity: sha512-6eJuSJJhkFI/KpnF6JWq71pgF/wxlpRi6TQqit1Nb4wvVT2TteFdk+N5TVxHgRirzYPIPfIcD15H9ROiSmdgEg==}
     peerDependencies:
       '@standard-schema/spec': ^1.0.0
       '@vinejs/vine': ^2.0.0 || ^3.0.0 || ^4.0.0
@@ -895,7 +895,7 @@ packages:
       io-ts: ^2.0.0
       joi: ^17.0.0 || ^18.0.0
       nope-validator: '>=0.12.0'
-      react-hook-form: ^7.55.0
+      react-hook-form: ^7.55.0 || ^8.0.0-0
       superstruct: '>=0.12.0'
       typanion: ^3.3.2
       typebox: ^1.0.0
@@ -3881,9 +3881,9 @@ packages:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
 
-  prettier-plugin-tailwindcss@0.6.14:
-    resolution: {integrity: sha512-pi2e/+ZygeIqntN+vC573BcW5Cve8zUB0SSAGxqpB4f96boZF4M3phPVoOFCeypwkpRYdi7+jQ5YJJUwrkGUAg==}
-    engines: {node: '>=14.21.3'}
+  prettier-plugin-tailwindcss@0.8.1:
+    resolution: {integrity: sha512-iaFMYqDsE4ffdDkn5qup0j5f2aCEBFZrdrZnvu9QKTlWx/iGPeQ4HHu7b7fCPMxeo9nwQBiOAh2nSypdFYWJkw==}
+    engines: {node: '>=20.19'}
     peerDependencies:
       '@ianvs/prettier-plugin-sort-imports': '*'
       '@prettier/plugin-hermes': '*'
@@ -3895,14 +3895,12 @@ packages:
       prettier: ^3.0
       prettier-plugin-astro: '*'
       prettier-plugin-css-order: '*'
-      prettier-plugin-import-sort: '*'
       prettier-plugin-jsdoc: '*'
       prettier-plugin-marko: '*'
       prettier-plugin-multiline-arrays: '*'
       prettier-plugin-organize-attributes: '*'
       prettier-plugin-organize-imports: '*'
       prettier-plugin-sort-imports: '*'
-      prettier-plugin-style-order: '*'
       prettier-plugin-svelte: '*'
     peerDependenciesMeta:
       '@ianvs/prettier-plugin-sort-imports':
@@ -3923,8 +3921,6 @@ packages:
         optional: true
       prettier-plugin-css-order:
         optional: true
-      prettier-plugin-import-sort:
-        optional: true
       prettier-plugin-jsdoc:
         optional: true
       prettier-plugin-marko:
@@ -3936,8 +3932,6 @@ packages:
       prettier-plugin-organize-imports:
         optional: true
       prettier-plugin-sort-imports:
-        optional: true
-      prettier-plugin-style-order:
         optional: true
       prettier-plugin-svelte:
         optional: true
@@ -4498,8 +4492,8 @@ packages:
       typescript:
         optional: true
 
-  tsx@4.23.16:
-    resolution: {integrity: sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA==}
+  tsx@4.23.18:
+    resolution: {integrity: sha512-nnoZb/d0N0Ix36f3lezKPIpiT2LGhUkEHuxApoHhHr4O6qujuljcjdTKmkqPFUAUABUn5pT0BArUZVPMKDK5Wg==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -5343,7 +5337,7 @@ snapshots:
 
   '@formkit/auto-animate@0.8.4': {}
 
-  '@hookform/resolvers@7.0.37(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.21.0))(ajv@8.21.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
+  '@hookform/resolvers@7.1.0(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.21.0))(ajv@8.21.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -6065,10 +6059,10 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@tailwindcss/typography@0.5.20(tailwindcss@3.4.19(tsx@4.23.16)(yaml@2.9.1))':
+  '@tailwindcss/typography@0.5.20(tailwindcss@3.4.19(tsx@4.23.18)(yaml@2.9.1))':
     dependencies:
       postcss-selector-parser: 6.1.6
-      tailwindcss: 3.4.19(tsx@4.23.16)(yaml@2.9.1)
+      tailwindcss: 3.4.19(tsx@4.23.18)(yaml@2.9.1)
 
   '@tanstack/query-core@5.109.0': {}
 
@@ -6390,23 +6384,23 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
 
-  '@vitest/mocker@5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1))':
+  '@vitest/mocker@5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.5.3
     optionalDependencies:
-      vite: 8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1)
 
-  '@vitest/mocker@5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1))':
+  '@vitest/mocker@5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.5.3
     optionalDependencies:
-      vite: 8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1)
 
   '@vitest/spy@5.1.2': {}
 
@@ -8421,22 +8415,22 @@ snapshots:
       camelcase-css: 2.0.1
       postcss: 8.5.35
 
-  postcss-load-config@6.0.1(jiti@1.21.7)(postcss@8.5.35)(tsx@4.23.16)(yaml@2.9.1):
+  postcss-load-config@6.0.1(jiti@1.21.7)(postcss@8.5.35)(tsx@4.23.18)(yaml@2.9.1):
     dependencies:
       lilconfig: 3.1.5
     optionalDependencies:
       jiti: 1.21.7
       postcss: 8.5.35
-      tsx: 4.23.16
+      tsx: 4.23.18
       yaml: 2.9.1
 
-  postcss-load-config@6.0.1(jiti@2.6.1)(postcss@8.5.35)(tsx@4.23.16)(yaml@2.9.1):
+  postcss-load-config@6.0.1(jiti@2.6.1)(postcss@8.5.35)(tsx@4.23.18)(yaml@2.9.1):
     dependencies:
       lilconfig: 3.1.5
     optionalDependencies:
       jiti: 2.6.1
       postcss: 8.5.35
-      tsx: 4.23.16
+      tsx: 4.23.18
       yaml: 2.9.1
 
   postcss-nested@6.2.0(postcss@8.5.35):
@@ -8458,7 +8452,7 @@ snapshots:
 
   prelude-ls@1.2.1: {}
 
-  prettier-plugin-tailwindcss@0.6.14(prettier@3.10.3):
+  prettier-plugin-tailwindcss@0.8.1(prettier@3.10.3):
     dependencies:
       prettier: 3.10.3
 
@@ -9028,11 +9022,11 @@ snapshots:
 
   tailwind-merge@2.6.2: {}
 
-  tailwindcss-animate@1.0.7(tailwindcss@3.4.19(tsx@4.23.16)(yaml@2.9.1)):
+  tailwindcss-animate@1.0.7(tailwindcss@3.4.19(tsx@4.23.18)(yaml@2.9.1)):
     dependencies:
-      tailwindcss: 3.4.19(tsx@4.23.16)(yaml@2.9.1)
+      tailwindcss: 3.4.19(tsx@4.23.18)(yaml@2.9.1)
 
-  tailwindcss@3.4.19(tsx@4.23.16)(yaml@2.9.1):
+  tailwindcss@3.4.19(tsx@4.23.18)(yaml@2.9.1):
     dependencies:
       '@alloc/quick-lru': 5.3.0
       arg: 5.0.2
@@ -9051,7 +9045,7 @@ snapshots:
       postcss: 8.5.35
       postcss-import: 15.1.0(postcss@8.5.35)
       postcss-js: 4.1.0(postcss@8.5.35)
-      postcss-load-config: 6.0.1(jiti@1.21.7)(postcss@8.5.35)(tsx@4.23.16)(yaml@2.9.1)
+      postcss-load-config: 6.0.1(jiti@1.21.7)(postcss@8.5.35)(tsx@4.23.18)(yaml@2.9.1)
       postcss-nested: 6.2.0(postcss@8.5.35)
       postcss-selector-parser: 6.1.6
       resolve: 1.22.14
@@ -9114,7 +9108,7 @@ snapshots:
 
   tslib@2.9.1: {}
 
-  tsup@8.5.1(jiti@2.6.1)(postcss@8.5.35)(supports-color@7.2.0)(tsx@4.23.16)(typescript@5.9.3)(yaml@2.9.1):
+  tsup@8.5.1(jiti@2.6.1)(postcss@8.5.35)(supports-color@7.2.0)(tsx@4.23.18)(typescript@5.9.3)(yaml@2.9.1):
     dependencies:
       bundle-require: 5.1.0(esbuild@0.27.7)
       cac: 6.7.14
@@ -9125,7 +9119,7 @@ snapshots:
       fix-dts-default-cjs-exports: 1.0.1
       joycon: 3.1.1
       picocolors: 1.1.1
-      postcss-load-config: 6.0.1(jiti@2.6.1)(postcss@8.5.35)(tsx@4.23.16)(yaml@2.9.1)
+      postcss-load-config: 6.0.1(jiti@2.6.1)(postcss@8.5.35)(tsx@4.23.18)(yaml@2.9.1)
       resolve-from: 5.0.0
       rollup: 4.71.1
       source-map: 0.7.6
@@ -9142,7 +9136,7 @@ snapshots:
       - tsx
       - yaml
 
-  tsx@4.23.16:
+  tsx@4.23.18:
     dependencies:
       esbuild: 0.28.2
     optionalDependencies:
@@ -9330,7 +9324,7 @@ snapshots:
       d3-time: 3.1.1
       d3-timer: 3.0.2
 
-  vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1):
+  vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -9343,10 +9337,10 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.6.1
       napi-windows-process-start-time: 0.1.0
-      tsx: 4.23.16
+      tsx: 4.23.18
       yaml: 2.9.1
 
-  vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1):
+  vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -9359,13 +9353,13 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.6.1
       napi-windows-process-start-time: 0.1.0
-      tsx: 4.23.16
+      tsx: 4.23.18
       yaml: 2.9.1
 
-  vitest@5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1)):
+  vitest@5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1))
+      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -9376,17 +9370,17 @@ snapshots:
       tinybench: 6.2.6
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
-      vite: 8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@22.20.8)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 22.20.8
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1)):
+  vitest@5.1.2(@types/node@22.20.8)(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1))
+      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -9397,7 +9391,7 @@ snapshots:
       tinybench: 6.2.6
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
-      vite: 8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.16)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.6.1)(tsx@4.23.18)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 22.20.8
